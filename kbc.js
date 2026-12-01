@@ -45,13 +45,23 @@ const SRC = [
   ["Que Choisir, allergènes non signalés dans les détergents", "https://www.quechoisir.org/actualite-detergents-menagers-des-allergenes-non-signales-aux-consommateurs-n132158/"], // 26
   ["WECF France, guide des produits ménagers 2025", "https://wecf-france.org/wp-content/uploads/2025/12/PRODUITS-MENAGERS-GUIDE2025_V6.pdf"],                              // 27
   ["écoconso, composition des lessives", "https://ecoconso.be/fr/node/2061/printable/pdf"],
-  ["60 Millions de consommateurs, test de 30 nettoyants ménagers (magazine, récent)", "https://www.60millions-mag.com/"]                                     // 29                                                                                  // 28
+  ["60 Millions de consommateurs, test de 30 nettoyants ménagers (magazine, récent)", "https://www.60millions-mag.com/"],                                     // 29
+  ["European Coatings, talc : point sur la discussion (20/11/2026)", "https://www.european-coatings.com/news/talc-under-scrutiny-update-on-the-current-discussion/"], // 30
+  ["Normachem, l'industrie demande le report du classement du talc (09/2026)", "https://www.normachem.com/en/normachem-informs/talc-industry-calls-for-postponement-of-the-decision-on-harmonised-classification-as-carc-1b-h350-and-stot-re-1-h372"], // 31
+  ["Biorius, restrictions REACH D4, D5, D6", "https://biorius.com/cosmetic-news/d4-d5-d6-restrictions/"], // 32
+  ["Certified Cosmetics, échéances D5/D6 du règlement 2024/1328", "https://www.certifiedcosmetics.com/blog/regulatory-news/eu-regulation-2024-1328-upcoming-deadlines-for-d5-and-d6-in-cosmetics/"], // 33
+  ["SPF Santé publique (Belgique), nouvelles règles cosmétiques 2026 (règlement 2026/78)", "https://www.health.belgium.be/fr/actualites/2026-2-nouvelles-regles-certaines-substances-cosmetiques-partir-2026"], // 34
+  ["Cosmeservice, Omnibus VIII (règlement 2026/78)", "https://cosmeservice.com/news/omnibus-viii-2026-78-cmr-restrictions/"], // 35
+  ["Ministère de la Transition écologique, loi PFAS du 27 février 2025", "https://www.ecologie.gouv.fr/politiques-publiques/proteger-population-risques-lies-aux-pfas-loi-du-27-fevrier-2025"], // 36
+  ["ChemLinked, interdiction du PFHxA dans les cosmétiques (REACH 2024/2462)", "https://cosmetic.chemlinked.com/news/cosmetic-news/eu-to-implement-a-union-wide-ban-on-pfhxa-in-cosmetics"], // 37
+  ["Conseil de l'UE, projet de règlement « Omnibus IX » (ST 13462/26)", "https://data.consilium.europa.eu/doc/document/ST-13462-2026-INIT/en/pdf"], // 38
+  ["Coslaw, Omnibus IX : nouveaux ingrédients interdits au 1er février 2027", "https://coslaw.eu/omnibus-act-ix-new-ingredients-banned-in-the-eu-from-1-february-2027/"] // 39
 ];
 
 /* ---------- Familles d'ingrédients ---------- */
 const INGC = [
   {id:"pfas", nom:"PFAS (composés fluorés)", re:/perfluoro|polyfluoro|fluoroalcohol|\bptfe\b|polytetrafluoroethylene|tetrafluoropropene|trifluoroacetyl|octafluoropentyl|pentafluoropropane/,
-   off:[3,"Interdits dans les cosmétiques vendus en France depuis le 1er janvier 2026 (loi du 27 février 2025). Les produits fabriqués avant cette date peuvent encore être vendus pendant 12 mois.",[0,1]],
+   off:[3,"Interdits dans les cosmétiques vendus en France depuis le 1er janvier 2026 (loi du 27 février 2025). Les produits fabriqués avant cette date peuvent encore être mis sur le marché jusqu'au 31 décembre 2026. Dans toute l'UE, le PFHxA et ses sels sont interdits dans les cosmétiques depuis le 10 octobre 2026 (REACH).",[0,1,36,37]],
    lft:[2,"Polluants persistants, effets suspectés sur la fertilité, la thyroïde et le foie.",LFT+"2024/04/15/pfas-dans-nos-cosmetiques/"]},
   {id:"tpo", nom:"TPO (vernis semi-permanent)", re:/trimethylbenzoyl diphenylphosphine oxide|diphenyl\(?2,4,6-trimethylbenzoyl\)?phosphine oxide|^tpo$/,
    off:[3,"Interdit dans tous les cosmétiques de l'UE depuis le 1er septembre 2025, sans délai d'écoulement des stocks.",[21]],
@@ -74,7 +84,7 @@ const INGC = [
    off:[2,"Autorisé jusqu'à 1 % (jugé sûr par le SCCS en 2016). En France, les produits non rincés qui en contiennent doivent indiquer qu'ils ne s'utilisent pas sur le siège des enfants de 3 ans ou moins (ANSM).",[4]],
    lft:[2,"Conservateur suspecté (foie, reproduction), fabriqué par éthoxylation.",LFT+"2020/08/16/phenoxyethanol/"]},
   {id:"parab", nom:"Parabènes autorisés", re:/(methyl|ethyl|propyl|butyl)paraben|^parabens?$/,
-   off:[2,"Autorisés avec des concentrations maximales. Propyl- et butylparaben font partie des substances évaluées comme perturbateurs endocriniens potentiels.",[17,24]],
+   off:[2,"Autorisés avec des concentrations maximales. Propyl- et butylparaben font partie des substances évaluées comme perturbateurs endocriniens potentiels. Projet « Omnibus IX » (2026) : butylparaben abaissé à 0,002 % dans les produits sans rinçage.",[17,24,38]],
    lft:[2,"Perturbateurs endocriniens suspectés.",LFT_LISTE]},
   {id:"triclosan", nom:"Triclosan, triclocarban", re:/triclosan|triclocarban|irgasan/,
    off:[2,"Restreints par le règlement 2024/996 au titre des perturbateurs endocriniens.",[18]],
@@ -82,13 +92,14 @@ const INGC = [
   {id:"bht", nom:"BHT", re:/^bht$|butylated hydroxytoluene|butylhydroxytoluene/,
    off:[2,"Limité à 0,001 % dans les bains de bouche, 0,1 % dans les dentifrices et 0,8 % dans les autres produits (règlement 2022/2195, d'après l'avis du SCCS).",[15,16]],
    lft:[2,"Non biodégradable, perturbateur endocrinien suspecté.",LFT+"2025/09/30/le-bht/"]},
-  {id:"bha", nom:"BHA", re:/^bha$|butylated hydroxyanisole|butylhydroxyanisole/, off:null,
+  {id:"bha", nom:"BHA", re:/^bha$|butylated hydroxyanisole|butylhydroxyanisole/,
+   off:[1,"Pas encore de restriction. Un projet de règlement (« Omnibus IX », transmis au Conseil en septembre 2026) le limiterait à 0,07 % et l'exclurait des dentifrices et produits inhalables.",[38,39]],
    lft:[2,"Irritant, perturbateur endocrinien et cancérigène suspecté.",LFT_LISTE]},
   {id:"d4", nom:"Silicone D4 (cyclotetrasiloxane)", re:/cyclotetrasiloxane|^d4$/,
    off:[3,"Interdit dans les cosmétiques depuis 2022 (perturbateur endocrinien suspecté).",[3]],
    lft:[2,"Persistant et bioaccumulable, suspecté de nuire à la fertilité.",LFT+"2024/11/28/des-ingredients-interdits-dans-nos-cosmetiques/"]},
   {id:"cyclo", nom:"Silicones cycliques (D5, D6)", re:/cyclopentasiloxane|cyclohexasiloxane|cyclomethicone|^d[56]$/,
-   off:[2,"Limités à 0,1 % dans tous les produits depuis le 6 juin 2026 (restriction REACH), avec un an de délai supplémentaire pour les cosmétiques. Au-delà, un produit sans rinçage n'est plus conforme.",[2,3]],
+   off:[2,"D5 déjà limité à 0,1 % dans les cosmétiques rincés. Restriction REACH (règlement 2024/1328) : 0,1 % dans les autres produits depuis le 6 juin 2026, et dans tous les cosmétiques, y compris sans rinçage, à partir du 6 juin 2027.",[32,33,2,3]],
    lft:[2,"Persistants et bioaccumulables, perturbateurs endocriniens suspectés.",LFT+"2024/11/28/des-ingredients-interdits-dans-nos-cosmetiques/"]},
   {id:"silicones", gen:1, nom:"Silicones", re:/methicone|siloxane|silicone|dimethiconol|polysilicone/, off:null,
    lft:[2,"Polluants et occlusifs : ils gainent sans soigner.",LFT+"2020/06/01/les-silicones/"]},
@@ -96,7 +107,7 @@ const INGC = [
    off:[2,"Depuis le 1er novembre 2025 : 0,05 % maximum dans les laits corporels, 0,3 % dans les autres produits, avec la mention « Contient de la vitamine A ».",[6,7]],
    lft:[2,"Irritant et suspecté toxique pour la reproduction.",LFT+"2023/07/20/le-retinol/"]},
   {id:"talc", nom:"Talc", re:/^talc$/,
-   off:[1,"Le comité d'évaluation des risques de l'ECHA recommande de le classer cancérogène de catégorie 1B, ce qui conduirait à son interdiction en cosmétique, attendue en 2027. Le Royaume-Uni a conclu autrement.",[8]],
+   off:[1,"Le comité d'évaluation des risques de l'ECHA recommande depuis 2024 de le classer cancérogène de catégorie 1B, ce qui conduirait à son interdiction en cosmétique. Fin 2026, la décision est reportée (pas de projet de texte en novembre 2026, nouvelle discussion prévue en janvier 2027) ; l'interdiction en 2027 devient incertaine. Le Royaume-Uni a conclu autrement.",[30,31,8]],
    lft:[2,"Irritant pour les poumons, risque de contamination à l'amiante, cancérogène probable.",LFT+"2024/07/08/le-talc-cancerigene-selon-loms/"]},
   {id:"4mbc", nom:"Filtre 4-MBC", re:/methylbenzylidene camphor|3-benzylidene camphor/,
    off:[3,"Le 4-MBC est interdit par le règlement 2024/996 (perturbateur endocrinien).",[18]],
@@ -105,7 +116,7 @@ const INGC = [
    off:[2,"Autorisé seulement dans les produits pour le visage, à 7,34 % maximum (règlement 2022/2195).",[16]],
    lft:[2,"Filtre UV chimique perturbateur endocrinien suspecté.",LFT+"2021/05/25/quelle-creme-solaire-choisir/"]},
   {id:"octo", nom:"Octocrylène, benzophénones", re:/octocrylene|benzophenone|oxybenzone|sulisobenzone/,
-   off:[2,"Concentrations maximales abaissées. L'octocrylène peut se dégrader en benzophénone avec le temps (Que Choisir).",[23,24]],
+   off:[2,"Concentrations maximales abaissées. L'octocrylène peut se dégrader en benzophénone avec le temps (Que Choisir). Projet « Omnibus IX » (2026) : benzophénone-1 et -2 interdites ; la benzophénone-3 reste autorisée.",[23,24,38]],
    lft:[2,"Filtres UV chimiques perturbateurs endocriniens suspectés.",LFT+"2021/05/25/quelle-creme-solaire-choisir/"]},
   {id:"filtres", nom:"Autres filtres UV chimiques", re:/methoxycinnamate|octinoxate|butyl methoxydibenzoylmethane|avobenzone|ethylhexyl triazone|diethylhexyl butamido triazone|phenylbenzimidazole sulfonic acid|dimethyl paba|^paba$/,
    off:[1,"Autorisés comme filtres UV. Plusieurs (dont l'ethylhexyl methoxycinnamate) sont évalués comme perturbateurs endocriniens potentiels.",[24]],
@@ -136,7 +147,10 @@ const INGC = [
   {id:"allergenes", nom:"Allergènes de parfum", re:/^(limonene|d-limonene|linalool|geraniol|citral|citronellol|coumarin|eugenol|isoeugenol|farnesol|benzyl alcohol|benzyl benzoate|benzyl cinnamate|cinnamal|cinnamyl alcohol|hexyl cinnamal|amyl cinnamal|amylcinnamyl alcohol|anise alcohol|alpha-isomethyl ionone|hydroxycitronellal|methyl 2-octynoate|evernia (prunastri|furfuracea).*|camphor|menthol|vanillin|linalyl acetate|terpineol|alpha-pinene|beta-pinene|carvone|benzaldehyde|methyl salicylate)$/,
    off:[1,"Allergènes à déclarer dans la liste des ingrédients au-delà de 0,001 % (produits non rincés) ou 0,01 % (rincés). La liste obligatoire est passée à environ 80 substances fin juillet 2026.",[5]],
    lft:[1,"Allergènes, souvent issus du parfum ou des huiles essentielles : prudence sur peaux sensibles, bébés et femmes enceintes.",LFT+"2024/11/25/les-produits-clean-et-les-allergies/"]},
-  {id:"benzylsal", nom:"Salicylate de benzyle", re:/benzyl salicylate|benzyl salycilate|hexyl salicylate/,
+  {id:"hexylsal", nom:"Salicylate d'hexyle", re:/hexyl salicylate/,
+   off:[2,"Restreint depuis le 1er mai 2026 (règlement 2026/78) : concentrations maximales selon le type de produit, de 2 % dans les parfums à 0,001 % dans les dentifrices, et règles particulières pour les moins de 3 ans.",[34,35]],
+   lft:[2,"Perturbateur endocrinien suspecté.",LFT_LISTE]},
+  {id:"benzylsal", nom:"Salicylate de benzyle", re:/benzyl salicylate|benzyl salycilate/,
    off:[1,"Allergène de parfum à déclarer ; fait partie des substances évaluées comme perturbateurs endocriniens potentiels.",[5,24]],
    lft:[2,"Perturbateur endocrinien suspecté.",LFT_LISTE]},
   {id:"parfum", nom:"Parfum de synthèse", re:/^(parfum|fragrance|perfume)$|(?<!sans )\bparfums?\b/, off:null,
@@ -342,6 +356,7 @@ const LFT_PRODUITS = [
 const LFT_PARTENAIRES = ["comme avant","savon arthur","senza","la fourche","gaelle besse","veraem","lao"];
 
 const JOURNAL_C = [
+  ["2026-12-01", "Veille réglementaire : talc (interdiction 2027 devenue incertaine), D5/D6 (sans rinçage au 6 juin 2027), PFAS (PFHxA interdit dans l'UE depuis octobre 2026), salicylate d'hexyle restreint depuis mai 2026, projet Omnibus IX (BHA, butylparaben, benzophénones 1 et 2). Pas de nouvel article de La Famille Tortue depuis le 30 octobre."],
   ["2026-11-27", "Lessive : trois conseils tirés du test 60 Millions de 24 lessives (Ecolabel et Cleanright, parfums, coût par lavage)."],
   ["2026-11-27", "Lave-vaisselle : deux conseils tirés du test Que Choisir de juin 2026 (sécurité des capsules, écolabels)."],
   ["2026-11-25", "Conseils du test 60 Millions de 81 cosmétiques (déodorants, gels douche, shampooings, solaires, huiles) ajoutés aux familles de produits."],

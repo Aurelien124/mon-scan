@@ -55,7 +55,10 @@ const SRC = [
   ["Ministère de la Transition écologique, loi PFAS du 27 février 2025", "https://www.ecologie.gouv.fr/politiques-publiques/proteger-population-risques-lies-aux-pfas-loi-du-27-fevrier-2025"], // 36
   ["ChemLinked, interdiction du PFHxA dans les cosmétiques (REACH 2024/2462)", "https://cosmetic.chemlinked.com/news/cosmetic-news/eu-to-implement-a-union-wide-ban-on-pfhxa-in-cosmetics"], // 37
   ["Conseil de l'UE, projet de règlement « Omnibus IX » (ST 13462/26)", "https://data.consilium.europa.eu/doc/document/ST-13462-2026-INIT/en/pdf"], // 38
-  ["Coslaw, Omnibus IX : nouveaux ingrédients interdits au 1er février 2027", "https://coslaw.eu/omnibus-act-ix-new-ingredients-banned-in-the-eu-from-1-february-2027/"] // 39
+  ["Coslaw, Omnibus IX : nouveaux ingrédients interdits au 1er février 2027", "https://coslaw.eu/omnibus-act-ix-new-ingredients-banned-in-the-eu-from-1-february-2027/"], // 39
+  ["UFSBD, fiche patient « Le fluor » (2025)", "https://www.ufsbd.fr/wp-content/uploads/2025/06/UFSBD-fiche-patient-Fluor.pdf"], // 40
+  ["UFSBD, fiche dentifrice fluoré (2021)", "https://www.ufsbd.fr/wp-content/uploads/2021/11/fiche-dentifrice_fluore_021121.pdf"], // 41
+  ["Vidal, le fluor et la prévention des caries", "https://www.vidal.fr/maladies/bouche-dents/carie/fluor.html"] // 42
 ];
 
 /* ---------- Familles d'ingrédients ---------- */
@@ -240,7 +243,10 @@ const CFAM = [
   {id:"dentifrice", t:"cosmetique", title:"Dentifrice", re:/toothpaste|dentifrice|dental|bain de bouche|mouthwash/,
    tips:["Elle est favorable au fluor à bonne dose : 1000 ppm avant 6 ans, 1450 ppm ensuite, une trace puis la taille d'un pois.","À éviter dans un dentifrice : EDTA, sulfates, BHT, benzoate de sodium."],
    alts:[["Comme Avant","Dentifrice à l'argile blanche avec fluor","2020/05/25/mes-routines-visage-clean/",1],["Comme Avant","Dentifrice enfant fraise ou pomme avec fluor","2020/06/10/la-trousse-de-toilette-clean-pour-bebes-et-enfants/",1],["Lilikiwi","Dentifrice enfant","2024/10/22/analyse-compo-produit-bebe/",0]],
-   src:"2024/01/30/le-fluor-danger-ou-necessite/"},
+   src:"2024/01/30/le-fluor-danger-ou-necessite/",
+   // Ingrédient attendu : alerte s'il manque dans la liste (ou si le nom dit « sans fluor »). quand/sauf : testés sur le nom et les catégories.
+   absent:[{id:"fluor", nom:"Fluor", re:/fluorid|fluorure|monofluorophosphate|olaflur|dectaflur/, quand:/toothpaste|dentifrice/, sauf:/bain de bouche|mouthwash|fil dentaire|floss|brosse/, dit:/sans fluor|fluoride.?free|fluor.?free|sin fluor/,
+     m:"Dentifrice sans fluor. Le dentifrice fluoré est la mesure la plus efficace contre les caries : environ 24 % de caries en moins qu'un dentifrice sans fluor. Repère : 1000 ppm jusqu'à 6 ans, 1000 à 1450 ppm ensuite, deux brossages par jour.", src:[40,41,42]}]},
   {id:"solaire", t:"cosmetique", title:"Crème solaire", re:/sun|solaire|spf|uv\b/,
    tips:["60 Millions : les huiles bronzantes, même avec filtre, ne sont pas recommandées ; les plus mal notées contiennent des filtres suspectés d'être perturbateurs endocriniens (octocrylène, homosalate), du BHT ou des huiles minérales.","60 Millions : pour les sticks à lèvres solaires, les listes courtes d'ingrédients sont les mieux notées.","Préférer les filtres minéraux (oxyde de zinc) non nano ; éviter les filtres chimiques controversés.","Ne pas réutiliser une crème solaire d'une année sur l'autre."],
    alts:[["Comme Avant","Crème solaire SPF 50 à l'huile de karanja","2021/05/25/quelle-creme-solaire-choisir/",1],["Acorelle","Crème solaire bébé SPF 50","2021/09/28/routine-trousse-de-vacances-dete-pour-toute-la-famille/",0],["Badger","Crème solaire SPF 50","2024/01/24/protection-solaire-en-hiver/",0],["Laboratoires de Biarritz","Crème solaire teintée","2019/11/06/lacne/",0]],
@@ -356,6 +362,7 @@ const LFT_PRODUITS = [
 const LFT_PARTENAIRES = ["comme avant","savon arthur","senza","la fourche","gaelle besse","veraem","lao"];
 
 const JOURNAL_C = [
+  ["2026-12-04", "Dentifrices : alerte quand la liste d'ingrédients ne contient pas de fluor (ou que le nom indique « sans fluor »), d'après l'UFSBD et le Vidal."],
   ["2026-12-01", "Veille réglementaire : talc (interdiction 2027 devenue incertaine), D5/D6 (sans rinçage au 6 juin 2027), PFAS (PFHxA interdit dans l'UE depuis octobre 2026), salicylate d'hexyle restreint depuis mai 2026, projet Omnibus IX (BHA, butylparaben, benzophénones 1 et 2). Pas de nouvel article de La Famille Tortue depuis le 30 octobre."],
   ["2026-11-27", "Lessive : trois conseils tirés du test 60 Millions de 24 lessives (Ecolabel et Cleanright, parfums, coût par lavage)."],
   ["2026-11-27", "Lave-vaisselle : deux conseils tirés du test Que Choisir de juin 2026 (sécurité des capsules, écolabels)."],

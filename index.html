@@ -56,6 +56,10 @@ button,input,select{font:inherit;color:inherit}
 #reader{border-radius:12px;overflow:hidden;background:#000;position:relative}
 #reader video{display:block;width:100%;max-height:60vh;object-fit:cover}
 #reader::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--bad);opacity:.8}
+#reader video{transform-origin:50% 50%}
+.zoombar{position:absolute;z-index:2;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px}
+.zoombar button{min-width:44px;min-height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.45);color:#fff;font:inherit;font-weight:600}
+.zoombar button[aria-pressed="true"]{background:#fff;color:#000}
 .msg{border-radius:10px;padding:10px 12px;background:var(--tint);font-size:14.5px}
 .msg.err{background:color-mix(in srgb,var(--bad) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--surface))}
 
@@ -241,7 +245,7 @@ section.view{display:flex;flex-direction:column;gap:16px}
         <button class="btn" id="btn-photo" type="button">Photo</button>
         <input type="file" id="file" accept="image/*" hidden>
       </div>
-      <div id="reader" hidden><video id="video" playsinline muted autoplay></video></div>
+      <div id="reader" hidden><video id="video" playsinline muted autoplay></video><div class="zoombar" role="group" aria-label="Zoom"><button type="button" data-z="1">×1</button><button type="button" data-z="2">×2</button><button type="button" data-z="3">×3</button></div></div>
       <button class="btn" id="btn-stop" type="button" hidden>Arrêter la caméra</button>
       <form class="field" id="form-code">
         <input id="code" type="search" enterkeyhint="search" autocomplete="off" placeholder="Code-barres ou nom du produit" aria-label="Code-barres ou nom du produit">
@@ -601,8 +605,8 @@ function renderCosmetic(p){
         : a.toks.length?`<p class="small">Aucun ingrédient de sa liste « non clean » repéré dans la composition.</p>`:""}
       ${a.lftOk.length?`<ul class="list">${a.lftOk.map(h=>`<li><span class="dot lv-ok"></span><span class="ingr-hit"><span><b>Apprécié</b> : ${esc(h.g.nom)}</span><span class="muted">${esc(h.items.join(", "))}</span></span></li>`).join("")}</ul>`:""}
     </div>` : "";
-  const offBlock = offAll.length ? `<ul class="list">${offAll.map(h=>`<li><span class="dot ${OFFLV[h.g.off[0]][1]}"></span><span class="ingr-hit"><span><b>${OFFLV[h.g.off[0]][0]}</b> : ${esc(h.g.nom)}</span><span class="muted">${esc(h.g.off[1])}<br>${srcLinks(h.g.off[2])}</span></span></li>`).join("")}</ul>`
-    : a.toks.length ? `<p class="small muted">Aucun ingrédient interdit, restreint ou sous surveillance repéré dans la base de l'appli.</p>` : "";
+  const offBlock = (offAll.length ? `<ul class="list">${offAll.map(h=>`<li><span class="dot ${OFFLV[h.g.off[0]][1]}"></span><span class="ingr-hit"><span><b>${OFFLV[h.g.off[0]][0]}</b> : ${esc(h.g.nom)}</span><span class="muted">${esc(h.g.off[1])}<br>${srcLinks(h.g.off[2])}</span></span></li>`).join("")}</ul>`
+    : a.toks.length ? `<p class="small muted">Aucun ingrédient interdit, restreint ou sous surveillance repéré dans la base de l'appli.</p>` : "");
   const fam = a.fam;
   const famBlock = fam ? `<div class="fam"><h3>${esc(fam.title)}</h3>
       <ul class="plain small">${fam.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
@@ -620,6 +624,7 @@ function renderCosmetic(p){
     <p class="line">${a.toks.length} ingrédients lus${settings.lft?` · ${nLft} déconseillé${nLft>1?"s":""} par La Famille Tortue`:""} · ${a.offHits.length} point${a.offHits.length>1?"s":""} réglementaire${a.offHits.length>1?"s":""}</p>
     ${a.toks.length?"":`<div class="alert">Liste d'ingrédients absente de la fiche : composition non analysée. Vous pouvez la compléter sur ${esc(src[2])} (lien dans « Ingrédients »).</div>`}
     ${a.doubtful?`<div class="alert red">Liste d'ingrédients mal lue ou incomplète (${a.toks.length} lus, ${a.bad.length} illisible${a.bad.length>1?"s":""}) : des ingrédients peuvent échapper à l'analyse. Corrigez-la sur ${esc(src[2])} (lien dans « Ingrédients »).</div>`:""}
+    ${a.manque.map(x=>`<div class="alert">${esc(x.m)}<br><span class="small">${srcLinks(x.src)}</span></div>`).join("")}
     ${a.interdit?`<div class="alert red">Contient un ingrédient interdit aujourd'hui : le produit est peut-être ancien.</div>`:""}
     ${testAlerts(a.tests)}
     ${chips.length?`<div class="chips">${chips.join("")}</div>`:""}
@@ -927,7 +932,8 @@ function notFound(code){
 
 /* ---------- Caméra ---------- */
 const FORMATS = ["ean_13","ean_8","upc_a","upc_e"];
-let detector = null, engine = "", stream = null, running = false, timer = null;
+let detector = null, engine = "", stream = null, running = false, timer = null, releaseT = null, hwZoom = false;
+let zoom = [1,2,3].includes(+store.get("ms-zoom",2)) ? +store.get("ms-zoom",2) : 2;
 const work = document.createElement("canvas");
 async function getDetector(){
   if(detector) return detector;
@@ -951,9 +957,9 @@ function enhance(ctx,w,h){
   for(let i=0;i<px.length;i+=4){ let g=(px[i]-lo)*k; g=g<0?0:g>255?255:g; px[i]=px[i+1]=px[i+2]=g; }
   ctx.putImageData(d,0,0);
 }
-async function detectOn(src, sw, sh, maxSide, crop, boost){
+async function detectOn(src, sw, sh, maxSide, crop, boost, up){
   const c = crop || {x:0,y:0,w:sw,h:sh};
-  const k = Math.min(1, maxSide/Math.max(c.w,c.h));
+  const k = Math.min(up||1, maxSide/Math.max(c.w,c.h));
   work.width = Math.max(1,Math.round(c.w*k)); work.height = Math.max(1,Math.round(c.h*k));
   const ctx = work.getContext("2d",{willReadFrequently:true});
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
@@ -963,35 +969,60 @@ async function detectOn(src, sw, sh, maxSide, crop, boost){
   const hit = found.find(f=>/^\d{8,14}$/.test(f.rawValue));
   return hit ? hit.rawValue : null;
 }
-async function stopScan(){
-  running=false; clearTimeout(timer);
+// La caméra reste ouverte 90 s après un scan : rescanner ne redemande pas l'autorisation.
+function releaseCam(){
+  clearTimeout(releaseT);
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
-  const v=$("#video"); v.pause(); v.srcObject=null;
+  const v=$("#video"); v.srcObject=null;
+}
+async function stopScan(keep){
+  running=false; clearTimeout(timer); clearTimeout(releaseT);
+  const v=$("#video"); v.pause();
+  if(keep===true && stream) releaseT=setTimeout(releaseCam,90000); else releaseCam();
   $("#reader").hidden=true; $("#btn-stop").hidden=true; $("#btn-scan").disabled=false;
+}
+// Zoom optique si l'appareil le permet, sinon zoom numérique (image agrandie et zone de lecture recadrée).
+async function applyZoom(){
+  const v=$("#video"), tr=stream && stream.getVideoTracks()[0];
+  let caps={}; try{ caps = tr && tr.getCapabilities ? tr.getCapabilities() : {}; }catch(e){}
+  hwZoom=false;
+  if(caps.zoom && caps.zoom.max>1){
+    try{ await tr.applyConstraints({advanced:[{zoom:Math.min(caps.zoom.max, Math.max(caps.zoom.min||1, zoom))}]}); hwZoom=true; }catch(e){}
+  }
+  if(caps.focusMode && caps.focusMode.includes("continuous")){ try{ await tr.applyConstraints({advanced:[{focusMode:"continuous"}]}); }catch(e){} }
+  v.style.transform = (hwZoom || zoom===1) ? "" : "scale("+zoom+")";
+  document.querySelectorAll(".zoombar button").forEach(b=>b.setAttribute("aria-pressed", String(+b.dataset.z===zoom)));
 }
 async function startScan(){
   if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ say("La caméra ne fonctionne que sur une adresse en https, ouverte dans Safari ou Chrome. Sinon, tapez le code.",true); return; }
   $("#btn-scan").disabled=true; say("Ouverture de la caméra…");
   try{
     if(!(await getDetector())) throw Object.assign(new Error("lecteur de codes non chargé, vérifiez la connexion"),{name:"Chargement"});
-    stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
-    const v=$("#video"); v.srcObject=stream; $("#reader").hidden=false; $("#btn-stop").hidden=false;
+    clearTimeout(releaseT);
+    if(!(stream && stream.getVideoTracks().some(t=>t.readyState==="live"))){
+      releaseCam();
+      stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+    }
+    const v=$("#video"); if(v.srcObject!==stream) v.srcObject=stream; $("#reader").hidden=false; $("#btn-stop").hidden=false;
     await v.play();
-    running=true; say("Placez le code-barres sur la ligne rouge, à 15-20 cm, bien éclairé.");
+    await applyZoom();
+    running=true; say("Placez le code-barres sur la ligne rouge, à 20-30 cm, bien éclairé. Code petit : passez en ×3 plutôt que de vous approcher.");
     const t0=Date.now(); let fails=0, hinted=false, n=-1;
     const tick = async()=>{
       if(!running) return;
       try{
         if(v.videoWidth){
           const W=v.videoWidth, H=v.videoHeight; n++;
+          const z = hwZoom ? 1 : zoom, R = {x:W*(1-1/z)/2, y:H*(1-1/z)/2, w:W/z, h:H/z};   // zone visible à l'écran
+          const band = {x:R.x+R.w*0.1, y:R.y+R.h*0.3, w:R.w*0.8, h:R.h*0.4};             // bande autour de la ligne rouge
           const pass = n%3;
-          const code = pass===0 ? await detectOn(v,W,H,1280,null,false)
-                     : pass===1 ? await detectOn(v,W,H,900,null,true)
-                     : await detectOn(v,W,H,1280,{x:W*0.15,y:H*0.25,w:W*0.7,h:H*0.5},true);
-          if(code && running){ if(navigator.vibrate) navigator.vibrate(60); await stopScan(); lookup(code); return; }
+          const code = pass===0 ? await detectOn(v,W,H,1280,R,false,2)
+                     : pass===1 ? await detectOn(v,W,H,1000,R,true,2)
+                     : await detectOn(v,W,H,1600,band,true,3);
+          if(code && running){ if(navigator.vibrate) navigator.vibrate(60); await stopScan(true); lookup(code); return; }
         }
       }catch(e){ if(++fails>=5){ await stopScan(); say("Le lecteur de codes ne fonctionne pas sur ce navigateur"+describe(e)+". Tapez le code à la main.",true); return; } }
-      if(!hinted && Date.now()-t0>12000){ hinted=true; say("Toujours rien ? Reculez un peu pour que l'image soit nette, évitez les reflets, ou tapez les chiffres sous le code."); }
+      if(!hinted && Date.now()-t0>12000){ hinted=true; say("Toujours rien ? Reculez pour que l'image soit nette et passez en ×2 ou ×3, évitez les reflets, ou tapez les chiffres sous le code."); }
       timer=setTimeout(tick,120);
     };
     tick();
@@ -1010,7 +1041,7 @@ async function loadPhoto(file){
 }
 async function scanPhoto(file){
   if(!file) return;
-  await stopScan(); say("Lecture de la photo…");
+  await stopScan(true); say("Lecture de la photo…");
   try{
     if(!(await getDetector())) throw Object.assign(new Error("lecteur de codes non chargé, vérifiez la connexion"),{name:"Chargement"});
     const im = await loadPhoto(file);
@@ -1094,7 +1125,7 @@ function saveSettings(){ store.set("ms-settings",settings); renderSettings(); if
 function show(view){
   ["scan","guides","hist","top","set"].forEach(v=>{ $("#v-"+v).hidden = v!==view; });
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", String(t.dataset.view===view)));
-  if(view!=="scan") stopScan();
+  if(view!=="scan") stopScan(true);
   if(view==="top") renderTop();
   window.scrollTo(0,0);
 }
@@ -1111,6 +1142,8 @@ document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
 $("#btn-scan").addEventListener("click",startScan);
 document.querySelector("header.top h1").addEventListener("click",()=>{ show("scan"); renderHome(); });
 $("#btn-stop").addEventListener("click",()=>{stopScan();say("")});
+document.querySelectorAll(".zoombar button").forEach(b=>b.addEventListener("click",()=>{ zoom=+b.dataset.z; store.set("ms-zoom",zoom); applyZoom(); }));
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ if(running) stopScan(); else releaseCam(); } });
 $("#btn-photo").addEventListener("click",()=>$("#file").click());
 $("#file").addEventListener("change",e=>{scanPhoto(e.target.files[0]); e.target.value="";});
 $("#form-code").addEventListener("submit",e=>{

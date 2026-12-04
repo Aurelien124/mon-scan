@@ -124,9 +124,13 @@ function analyseCosmetic(p, opts){
   }
   if(score!=null) for(const t of tests) if(t.cap!=null && score>t.cap) score = t.cap;
   const bad = toks.filter(garbled);
+  // Ingrédients attendus pour la famille (ex. fluor d'un dentifrice) : signalés s'ils manquent.
+  const fam = findCFam(p), ptxt = cnorm([p.product_name_fr,p.product_name,p.generic_name_fr,p.generic_name,(p.categories_tags||[]).join(" "),p.categories].filter(Boolean).join(" . "));
+  const manque = (fam && fam.absent || []).filter(x => (!x.quand || x.quand.test(ptxt)) && !(x.sauf && x.sauf.test(ptxt))
+    && ((x.dit && x.dit.test(ptxt)) || (toks.length >= 4 && !toks.some(t => x.re.test(t)))));
   return {toks, hits, offHits, lftHits, lftOk, score, nEvite, bad, tests, doubtful: toks.length>0 && (bad.length>=2 || bad.length/toks.length>0.15 || toks.length<4),
           interdit: offHits.some(h=>h.g.off[0]===3),
-          fam: findCFam(p), marque: lftBrand(p), produit: lftProduct(p)};
+          fam, manque, marque: lftBrand(p), produit: lftProduct(p)};
 }
 
 if(typeof module!=="undefined") module.exports = {cnorm, splitInci, garbled, inciText, variants, matchIngredients, findCFam, lftBrand, lftProduct, isPartner, analyseCosmetic};

@@ -362,6 +362,7 @@ const LFT_PRODUITS = [
 const LFT_PARTENAIRES = ["comme avant","savon arthur","senza","la fourche","gaelle besse","veraem","lao"];
 
 const JOURNAL_C = [
+  ["2026-12-04", "Dentifrice sans fluor : la note perd 20 points et ne dépasse plus 69."],
   ["2026-12-04", "Dentifrices : alerte quand la liste d'ingrédients ne contient pas de fluor (ou que le nom indique « sans fluor »), d'après l'UFSBD et le Vidal."],
   ["2026-12-01", "Veille réglementaire : talc (interdiction 2027 devenue incertaine), D5/D6 (sans rinçage au 6 juin 2027), PFAS (PFHxA interdit dans l'UE depuis octobre 2026), salicylate d'hexyle restreint depuis mai 2026, projet Omnibus IX (BHA, butylparaben, benzophénones 1 et 2). Pas de nouvel article de La Famille Tortue depuis le 30 octobre."],
   ["2026-11-27", "Lessive : trois conseils tirés du test 60 Millions de 24 lessives (Ecolabel et Cleanright, parfums, coût par lavage)."],

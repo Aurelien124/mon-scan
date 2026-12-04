@@ -103,6 +103,10 @@ function analyseCosmetic(p, opts){
   const offHits = hits.filter(h=>h.g.off && h.g.off[0]>=1).sort((a,b)=>b.g.off[0]-a.g.off[0]);
   const lftHits = o.lft ? hits.filter(h=>h.g.lft && h.g.lft[0]>0).sort((a,b)=>b.g.lft[0]-a.g.lft[0]||a.first-b.first) : [];
   const lftOk = o.lft ? hits.filter(h=>h.g.lft && h.g.lft[0]<0) : [];
+  // Ingrédients attendus pour la famille (ex. fluor d'un dentifrice) : signalés s'ils manquent.
+  const fam = findCFam(p), ptxt = cnorm([p.product_name_fr,p.product_name,p.generic_name_fr,p.generic_name,(p.categories_tags||[]).join(" "),p.categories].filter(Boolean).join(" . "));
+  const manque = (fam && fam.absent || []).filter(x => (!x.quand || x.quand.test(ptxt)) && !(x.sauf && x.sauf.test(ptxt))
+    && ((x.dit && x.dit.test(ptxt)) || (toks.length >= 4 && !toks.some(t => x.re.test(t)))));
   let score = null;
   const tests = testsForC(p), tDs = tests.filter(x=>x.d!=null).map(x=>x.d), tD = tDs.length ? Math.round(tDs.reduce((s,x)=>s+x,0)/tDs.length) : 0;   // plusieurs tests : moyenne
   const nEvite = lftHits.filter(h=>h.g.lft[0]===2).length;
@@ -122,12 +126,10 @@ function analyseCosmetic(p, opts){
     score = Math.max(0, score);
     if(offHits.some(h=>h.g.off[0]===3)) score = Math.min(score, 10);
   }
+  // Ingrédient attendu absent (ex. dentifrice sans fluor) : 20 points de moins, et pas plus de 69 (hors « clean »).
+  if(manque.length && score!=null) score = Math.max(0, Math.min(score - 20*manque.length, 69));
   if(score!=null) for(const t of tests) if(t.cap!=null && score>t.cap) score = t.cap;
   const bad = toks.filter(garbled);
-  // Ingrédients attendus pour la famille (ex. fluor d'un dentifrice) : signalés s'ils manquent.
-  const fam = findCFam(p), ptxt = cnorm([p.product_name_fr,p.product_name,p.generic_name_fr,p.generic_name,(p.categories_tags||[]).join(" "),p.categories].filter(Boolean).join(" . "));
-  const manque = (fam && fam.absent || []).filter(x => (!x.quand || x.quand.test(ptxt)) && !(x.sauf && x.sauf.test(ptxt))
-    && ((x.dit && x.dit.test(ptxt)) || (toks.length >= 4 && !toks.some(t => x.re.test(t)))));
   return {toks, hits, offHits, lftHits, lftOk, score, nEvite, bad, tests, doubtful: toks.length>0 && (bad.length>=2 || bad.length/toks.length>0.15 || toks.length<4),
           interdit: offHits.some(h=>h.g.off[0]===3),
           fam, manque, marque: lftBrand(p), produit: lftProduct(p)};

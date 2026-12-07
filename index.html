@@ -96,6 +96,11 @@ details.sec>*+*{margin-top:4px}
 details.sec[open]{padding-bottom:8px}
 .res .alert{padding:6px 10px;font-size:13.5px}
 body.has-result .hide-res{display:none!important}
+/* Bouton flottant « Scanner un autre produit », au-dessus de la barre d'onglets, quand une fiche est affichée */
+#fab{display:none;position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));align-items:center;gap:8px;border:none;border-radius:999px;padding:14px 22px;min-height:50px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:16px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#fab svg{width:20px;height:20px}
+body.has-result:not(.cam-on) #fab{display:flex}
+body.has-result .app{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
 /* Page d'accueil */
 .hero-only{display:none}
 body:not(.has-result) .hero-only{display:block}
@@ -245,6 +250,7 @@ section.view{display:flex;flex-direction:column;gap:16px}
         <button class="btn" id="btn-photo" type="button">Photo</button>
         <input type="file" id="file" accept="image/*" hidden>
       </div>
+      <button id="fab" type="button" aria-label="Scanner un autre produit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M11 8v8M15 8v8M18 8v8"/></svg>Scanner un autre produit</button>
       <div id="reader" hidden><video id="video" playsinline muted autoplay></video><div class="zoombar" role="group" aria-label="Zoom"><button type="button" data-z="1">×1</button><button type="button" data-z="2">×2</button><button type="button" data-z="3">×3</button></div></div>
       <button class="btn" id="btn-stop" type="button" hidden>Arrêter la caméra</button>
       <form class="field" id="form-code">
@@ -980,6 +986,7 @@ async function stopScan(){
   const v=$("#video"); v.pause();
   if(stream) stream.getTracks().forEach(t=>{ t.enabled=false; });
   $("#reader").hidden=true; $("#btn-stop").hidden=true; $("#btn-scan").disabled=false;
+  document.body.classList.remove("cam-on");
 }
 // Zoom optique si l'appareil le permet, sinon zoom numérique (image agrandie et zone de lecture recadrée).
 async function applyZoom(){
@@ -996,6 +1003,7 @@ async function applyZoom(){
 async function startScan(){
   if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ say("La caméra ne fonctionne que sur une adresse en https, ouverte dans Safari ou Chrome. Sinon, tapez le code.",true); return; }
   $("#btn-scan").disabled=true; say("Ouverture de la caméra…");
+  document.body.classList.add("cam-on"); window.scrollTo({top:0, behavior:"smooth"});
   try{
     if(!(await getDetector())) throw Object.assign(new Error("lecteur de codes non chargé, vérifiez la connexion"),{name:"Chargement"});
     if(stream && stream.getVideoTracks().some(t=>t.readyState==="live")) stream.getTracks().forEach(t=>{ t.enabled=true; });
@@ -1140,6 +1148,7 @@ document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
   if(already && $("#reader").hidden) startScan();
 }));
 $("#btn-scan").addEventListener("click",startScan);
+$("#fab").addEventListener("click",startScan);
 document.querySelector("header.top h1").addEventListener("click",()=>{ show("scan"); renderHome(); });
 $("#btn-stop").addEventListener("click",()=>{stopScan();say("")});
 document.querySelectorAll(".zoombar button").forEach(b=>b.addEventListener("click",()=>{ zoom=+b.dataset.z; store.set("ms-zoom",zoom); applyZoom(); }));

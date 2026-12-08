@@ -1,0 +1,29 @@
+name: Rappels de produits (RappelConso)
+on:
+  schedule:
+    - cron: "41 4 * * *"   # chaque jour, vers 5 h 41 heure de Paris (hiver)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rappels
+  cancel-in-progress: false
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/rappels.js
+      - name: Publier rappels.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rappels.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Rappels : mise à jour automatique du $(date +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -31,7 +31,12 @@ const txt = (v, n) => { const s = (Array.isArray(v) ? v.join(" ") : String(v || 
 
   const lim = new Date(); lim.setMonth(lim.getMonth() - MOIS);
   const l = [], g = {};
-  for(const rec of data){
+  // Une fiche de rappel peut avoir plusieurs versions : on garde la plus récente.
+  const last = new Map();
+  for(const rec of data){ const k = rec.numero_fiche || rec.rappel_guid || rec.id; const old = last.get(k);
+    if(!old || (+rec.numero_version || 0) > (+old.numero_version || 0) || ((+rec.numero_version || 0) === (+old.numero_version || 0) && String(rec.date_publication) > String(old.date_publication))) last.set(k, rec); }
+  console.log("Fiches distinctes :", last.size);
+  for(const rec of last.values()){
     const codes = new Set();
     for(const k of Object.keys(rec)) if(CODE_KEYS.test(k)) for(const m of txt(rec[k]).matchAll(/\d{8,14}/g)) codes.add(m[0].replace(/^0+(?=\d{8,13}$)/, ""));
     if(!codes.size) continue;

@@ -856,9 +856,10 @@ async function showRecalls(code){
   const card = $("#result .res");
   if(!hits.length || !card || !current || String(current.code)!==code || card.querySelector(".rappel")) return;
   const cut = (t,n) => t && t.length>n ? t.slice(0,n-1)+"…" : (t||"");
-  const html = hits.slice(-3).reverse().map(([titre,marque,motif,risque,faire,d,lien,lots])=>{
-    const lt = lotsText(lots);
-    return `<div class="alert red rappel"><b>Rappel officiel${d?" du "+esc(new Date(d).toLocaleDateString("fr-FR")):""}</b>${titre?` : ${esc(cut(titre,100))}${marque?" ("+esc(marque)+")":""}`:""}${motif?`<br>Motif : ${esc(cut(motif,220))}`:""}${risque?`<br>Risques : ${esc(cut(risque,160))}`:""}${lt?`<br>Lots concernés : ${esc(cut(lt,220))}`:""}${faire?`<br>Que faire : ${esc(cut(faire,220))}`:""}<br><a href="${esc(/^https:\/\//.test(lien||"")?lien:"https://rappel.conso.gouv.fr/")}" target="_blank" rel="noopener">Fiche RappelConso</a> · comparez le lot et la date avec votre emballage.</div>`;
+  const old = Date.now() - 365*864e5;
+  const html = hits.slice().sort((a,b)=>String(b[5]).localeCompare(String(a[5]))).slice(0,3).map(([titre,marque,motif,risque,faire,d,lien,lots])=>{
+    const lt = lotsText(lots), ancien = d && new Date(d).getTime() < old;
+    return `<div class="alert red rappel"><b>Rappel officiel${d?" du "+esc(new Date(d).toLocaleDateString("fr-FR")):""}</b>${titre?` : ${esc(cut(titre,100))}${marque?" ("+esc(marque)+")":""}`:""}${motif?`<br>Motif : ${esc(cut(motif,220))}`:""}${risque?`<br>Risques : ${esc(cut(risque,160))}`:""}${lt?`<br>Lots concernés : ${esc(cut(lt,220))}`:""}${faire?`<br>Que faire : ${esc(cut(faire,220))}`:""}<br><a href="${esc(/^https:\/\//.test(lien||"")?lien:"https://rappel.conso.gouv.fr/")}" target="_blank" rel="noopener">Fiche RappelConso</a> · comparez le lot et la date avec votre emballage.${ancien?" Rappel de plus d'un an : les lots concernés ne sont sans doute plus en vente.":""}</div>`;
   }).join("");
   const anchor = card.querySelector(".backbar");
   if(anchor) anchor.insertAdjacentHTML("afterend", html); else card.insertAdjacentHTML("afterbegin", html);

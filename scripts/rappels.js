@@ -1,6 +1,8 @@
 // Rappels de produits (RappelConso, données ouvertes de l'État, Licence Ouverte 2.0).
-// Lancé chaque jour par .github/workflows/rappels.yml : écrit rappels.json, lu par l'appli à chaque fiche.
-// Format : {date, src, l:[[titre, marque, motif, risques, conduite, date, lien, lots]], g:{gtin:[index dans l]}}
+// Lancé chaque jour par .github/workflows/rappels.yml : écrit rappels/00.json … rappels/99.json (selon les deux
+// derniers chiffres du code-barres, pour que l'appli ne télécharge qu'un petit fichier) et rappels/info.json.
+// Format d'un fichier : {gtin:[[titre, marque, motif, risques, conduite, date, lien, lots], …]}
+// lots : [[gtin, lot, type de date, date], …] tirés de « identification_produits » (« gtin$lot$type$date$ »).
 const fs = require("fs"), path = require("path");
 const BASE = "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/";
 const IDS = ["rappelconso-v2-gtin-espaces", "rappelconso-v2-gtin-trie", "rappelconso0"];
@@ -42,12 +44,18 @@ const txt = (v, n) => { const s = (Array.isArray(v) ? v.join(" ") : String(v || 
       txt(pick(rec, [/risques?_encourus|risque/i]), 200),
       txt(pick(rec, [/conduites?_a_tenir/i, /conduite/i]), 300),
       d,
-      txt(pick(rec, [/lien.*fiche|fiche.*rappel/i, /^lien/i])).split(/\s+/).find(u => /^https:\/\//.test(u)) || "",
-      txt(pick(rec, [/identification.*produit/i, /lots?\b/i]), 200)
+      txt(pick(rec, [/lien_vers_la_fiche_rappel/i, /fiche_rappel/i])).split(/\s+/).find(u => /^https:\/\//.test(u)) || "",
+      [].concat(rec.identification_produits || []).map(e => String(e).split("$").slice(0, 4).map(x => x.trim())).filter(e => /^\d{8,14}$/.test(e[0])).slice(0, 30)
     ]) - 1;
     for(const c of codes) (g[c] = g[c] || []).push(i);
   }
-  fs.writeFileSync(path.join(__dirname, "..", "rappels.json"), JSON.stringify({date: new Date().toISOString().slice(0, 10), src, l, g}));
+  const dir = path.join(__dirname, "..", "rappels");
+  fs.rmSync(dir, {recursive: true, force: true}); fs.mkdirSync(dir);
+  const shards = {};
+  for(let k = 0; k < 100; k++) shards[String(k).padStart(2, "0")] = {};
+  for(const [c, ix] of Object.entries(g)) shards[c.slice(-2)][c] = ix.map(i => { const r = l[i].slice(); r[7] = r[7].filter(e => e[0].replace(/^0+/, "") === c.replace(/^0+/, "")).map(e => e.slice(1)); return r; });
+  for(const [k, v] of Object.entries(shards)) fs.writeFileSync(path.join(dir, k + ".json"), JSON.stringify(v));
+  fs.writeFileSync(path.join(dir, "info.json"), JSON.stringify({date: new Date().toISOString().slice(0, 10), src, rappels: l.length, codes: Object.keys(g).length}));
   console.log("Rappels gardés :", l.length, "· codes-barres :", Object.keys(g).length);
   if(l.length) console.log("Exemple :", JSON.stringify(l[l.length - 1]).slice(0, 700));
 })().catch(e => { console.error(e); process.exit(1); });

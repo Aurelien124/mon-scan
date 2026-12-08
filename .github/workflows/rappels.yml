@@ -18,11 +18,11 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/rappels.js
-      - name: Publier rappels.json
+      - name: Publier rappels/
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add rappels.json
+          git add -A rappels
           git diff --cached --quiet && exit 0
           git commit -m "Rappels : mise à jour automatique du $(date +%F)"
           git pull --rebase origin main

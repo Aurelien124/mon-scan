@@ -830,8 +830,44 @@ function renderHome(){
 }
 
 /* ---------- Navigation avec retour ---------- */
+/* ---------- Rappels de produits (RappelConso, données ouvertes de l'État, Licence Ouverte 2.0) ---------- */
+// Recherche du code-barres dans les rappels officiels, à chaque fiche affichée. Sans réseau ou en cas d'erreur : rien n'est affiché.
+const RC_IDS = ["rappelconso-v2-gtin-espaces", "rappelconso0"], RC_CACHE = new Map();
+const rcPick = (rec, res) => { for(const re of res){ const k = Object.keys(rec).find(k=>re.test(k)); if(k && rec[k]!=null && rec[k]!=="") return Array.isArray(rec[k]) ? rec[k].join(" ") : String(rec[k]); } return ""; };
+async function rappelsFor(code){
+  if(RC_CACHE.has(code)) return RC_CACHE.get(code);
+  const same = new RegExp("(^|\\D)0*"+code.replace(/^0+/,"")+"(\\D|$)");
+  for(const id of RC_IDS){
+    try{
+      const r = await fetchT("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"+id+"/records?where="+encodeURIComponent('"'+code+'"')+"&limit=20", 8000);
+      if(!r.ok) continue;
+      const j = await r.json();
+      // Garder seulement les rappels dont un champ code-barres contient exactement ce code.
+      const hits = (j.results||[]).filter(rec=>Object.keys(rec).some(k=>/gtin|code.?barre/i.test(k) && same.test(String(rec[k]))));
+      RC_CACHE.set(code, hits); return hits;
+    }catch(e){}
+  }
+  return [];
+}
+async function showRecalls(code){
+  if(!code || !/^\d{8,14}$/.test(code)) return;
+  const hits = await rappelsFor(code);
+  const card = $("#result .res");
+  if(!hits.length || !card || !current || current.code!==code || card.querySelector(".rappel")) return;
+  const cut = (t,n) => t.length>n ? t.slice(0,n-1)+"…" : t;
+  const html = hits.slice(0,3).map(rec=>{
+    const d = rcPick(rec,[/date.?(de.?)?publication/i,/^date/i]).slice(0,10);
+    const lien = rcPick(rec,[/lien.*fiche|fiche.*rappel/i,/^lien/i]).split(/\s+/).find(u=>/^https:\/\//.test(u)) || "https://rappel.conso.gouv.fr/";
+    const motif = rcPick(rec,[/motif/i]), risque = rcPick(rec,[/risques?_encourus|risque/i]), faire = rcPick(rec,[/conduites?_a_tenir|conduite/i]);
+    const lots = rcPick(rec,[/identification.*produit|lots?|modeles_ou_references/i]);
+    return `<div class="alert red rappel"><b>Produit rappelé${d?" (publié le "+esc(new Date(d).toLocaleDateString("fr-FR"))+")":""}</b>${motif?`<br>Motif : ${esc(cut(motif,220))}`:""}${risque?`<br>Risques : ${esc(cut(risque,160))}`:""}${lots?`<br>Lots concernés : ${esc(cut(lots,200))}`:""}${faire?`<br>Que faire : ${esc(cut(faire,220))}`:""}<br><a href="${esc(lien)}" target="_blank" rel="noopener">Voir la fiche officielle RappelConso</a> · vérifiez le numéro de lot sur votre emballage.</div>`;
+  }).join("");
+  const anchor = card.querySelector(".backbar");
+  if(anchor) anchor.insertAdjacentHTML("afterend", html); else card.insertAdjacentHTML("afterbegin", html);
+}
 function afterRender(){
   document.body.classList.add("has-result");
+  if(current && current.code) showRecalls(String(current.code));
   const last = trail[trail.length-1];
   const card = $("#result .res");
   if(!card) return;

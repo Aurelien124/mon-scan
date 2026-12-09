@@ -247,6 +247,8 @@ async function search(base, tag, food, brand, extra){
     for(const p of prods){
       const name = String(p.product_name_fr || p.product_name || "").replace(/\\(.)/g,"$1").trim();
       if(!p.code || !name || seen.has(p.code)) continue;
+      // Codes commençant par 2 (pesée ou étiquette du magasin, rayon coupe) et produits sans marque : introuvables ailleurs, écartés du classement.
+      if(/^2\d{12}$/.test(p.code) || !String(p.brands||"").trim()){ outName++; continue; }
       if(strict && !p._followed && !(p._extra && (p.countries_tags||[]).includes("en:france")) && !inFrance(p)){ outFr++; continue; }
       const txt = nrm(name+" "+(p.generic_name_fr||""));
       if(!food && wrongFamily(id, txt)){ outName++; continue; }

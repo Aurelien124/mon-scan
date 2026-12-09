@@ -25,7 +25,7 @@ function famBonus(p, adds){
   return {fk: hits.reduce((t,h)=>t+(h.t==="good"?1:h.t==="warn"?-1:h.t==="bad"?-3:0),0), nb: hits.filter(h=>h.t==="bad").length};
 }
 // Produits à écarter d'une famille (substituts, produits apéritifs à base de…).
-const EXCL = {"foie-gras":/faux|vegetal|vegan|toast|tartine|aperitif|chips|cracker|biscuit|macaron|sauce|ravioli|burger/};
+const EXCL = {"saumon-fume":/rillette|tartinable|mousse|terrine|blini|wrap|sandwich|salade|tartare|sauce|quiche|pate a tartiner/, "foie-gras":/faux|vegetal|vegan|toast|tartine|aperitif|chips|cracker|biscuit|macaron|sauce|ravioli|burger/};
 const W = [60,30,0,10];
 const CFAM = vm.runInContext("CFAM", ctx), findCFam = vm.runInContext("findCFam", ctx);
 const BRAND_CACHE = {};

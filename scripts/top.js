@@ -67,8 +67,12 @@ const PRIO = {miel:"chauffe"};
 // Meilleur Nutri-Score possible pour la famille : au-dessus, les valeurs saisies dans Open Food Facts sont fausses (un miel, c'est 80 % de sucres : D ou E).
 const NS_MAX = {miel:"d"};
 // Recherches en plus pour ces familles : produits rares parmi les plus scannés (étiquettes Open Food Facts, puis texte).
-const EXTRA = {miel:{labels:["en:unpasteurized","fr:non-pasteurise","en:raw","fr:miel-cru","fr:extrait-a-froid"], terms:["miel non pasteurise","miel cru","miel extrait a froid","raw honey"]}};
-const NOTE = {miel:"Les miels non pasteurisés (ou crus, extraits à froid) passent en tête, puis le classement suit la note. Un miel a un Nutri-Score D ou E (environ 80 % de sucres) ; ceux affichés en A, B ou C dans Open Food Facts ont des valeurs fausses et sont écartés.", douche:"Selon La Famille Tortue, presque tous les gels douche du commerce contiennent un ingrédient qu'elle évite (bétaïnes, sulfates, parfum) : d'où des notes plafonnées à 49. Elle conseille plutôt un savon saponifié à froid : voir la famille « Savons »."};
+// Familles « nature » : produits sucrés, aromatisés ou aux fruits écartés (nom ou ingrédients).
+const PLAIN = {"petits-suisses":{name:/fruit|fraise|framboise|abricot|peche|vanill|chocol|sucr|danonino|aromatis|banane|pomme|poire|biscuit|cookie|rigolo|miel|caramel|joghurt|yaourt|yogourt/,
+  ing:/sucre|sirop|arome|fruit|fraise|framboise|amidon|cacao|vanill|edulcor|gelatine|pectine|concentre/}};
+const EXTRA = {"petits-suisses":{labels:["en:organic"], terms:["petits suisses nature","petit suisse nature","petits suisses bio","petits suisses lait entier"]},
+  miel:{labels:["en:unpasteurized","fr:non-pasteurise","en:raw","fr:miel-cru","fr:extrait-a-froid"], terms:["miel non pasteurise","miel cru","miel extrait a froid","raw honey"]}};
+const NOTE = {"petits-suisses":"Seulement les petits suisses et petits fromages frais nature : sans sucre, arôme, fruit ni épaississant. Les plus simples (lait, crème, ferments) et le bio passent devant.", miel:"Les miels non pasteurisés (ou crus, extraits à froid) passent en tête, puis le classement suit la note. Un miel a un Nutri-Score D ou E (environ 80 % de sucres) ; ceux affichés en A, B ou C dans Open Food Facts ont des valeurs fausses et sont écartés.", douche:"Selon La Famille Tortue, presque tous les gels douche du commerce contiennent un ingrédient qu'elle évite (bétaïnes, sulfates, parfum) : d'où des notes plafonnées à 49. Elle conseille plutôt un savon saponifié à froid : voir la famille « Savons »."};
 
 /* ---------- Familles ---------- */
 // [id, groupe, titre, base (food|beauty|product), étiquettes de catégorie Open Facts]
@@ -94,7 +98,7 @@ const FAM = [
   ["yaourts-nature","Alimentation","Yaourts nature","food",["en:plain-yogurts"]],
   ["yaourts-fruits","Alimentation","Yaourts aux fruits","food",["en:fruit-yogurts"]],
   ["fromage-blanc","Alimentation","Fromages blancs","food",["en:fromages-blancs-natures","en:quarks","fr:fromages-blancs","en:fresh-cheeses"]],
-  ["petits-suisses","Alimentation","Petits suisses","food",["en:petits-suisses"]],
+  ["petits-suisses","Alimentation","Petits suisses nature","food",["en:petits-suisses"]],
   ["desserts-lactes","Alimentation","Crèmes desserts","food",["en:dairy-desserts"]],
   ["lait","Alimentation","Lait","food",["en:semi-skimmed-milks","en:milks"]],
   ["beurre","Alimentation","Beurre","food",["en:butters"]],
@@ -235,6 +239,7 @@ async function search(base, tag, food, brand, extra){
       const txt = nrm(name+" "+(p.generic_name_fr||""));
       if(!food && wrongFamily(id, txt)){ outName++; continue; }
       if(food && MUST[id] && !MUST[id].test(txt)){ outName++; continue; }
+      if(food && PLAIN[id] && (PLAIN[id].name.test(txt) || PLAIN[id].ing.test(nrm(p.ingredients_text_fr || p.ingredients_text || "")))){ outName++; continue; }
       let s, it;
       let k = 0;
       if(food){

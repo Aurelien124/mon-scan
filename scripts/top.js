@@ -53,6 +53,7 @@ const MUST = {
   oeufs:/oeuf|egg/, riz:/\briz\b|rice|basmati|risotto/, chips:/chip/, beurre:/beurre|butter/, brioches:/brioch|gache/,
   "jus-orange":/jus|juice|nectar|orange/, "jus-pomme":/jus|juice|pomme|apple/,
   "fromage-blanc":/fromage blanc|faisselle|fromages? frais|skyr|quark|fromage battu/,
+  "petits-suisses":/suisse|gervais/, raclette:/raclette/,
   "huile-olive":/olive/, miel:/miel|honey/, "foie-gras":/foie gras/, coulis:/coulis|passata|tomate/, "concentre-tomate":/concentre/, bolognaise:/bolo/, "herbes-provence":/provence/, poivre:/poivre|pepper/, cannelle:/cannelle|cinnamon/, curry:/curry|cari/, "sauce-tomate":/tomat|bolognaise|arrabbiata|basilic|napolitaine|sugo|passata|provencal/
 };
 // Familles où le Nutri-Score ne s'applique pas : classées sur les additifs, le bio et les résultats de tests.
@@ -93,10 +94,12 @@ const FAM = [
   ["yaourts-nature","Alimentation","Yaourts nature","food",["en:plain-yogurts"]],
   ["yaourts-fruits","Alimentation","Yaourts aux fruits","food",["en:fruit-yogurts"]],
   ["fromage-blanc","Alimentation","Fromages blancs","food",["en:fromages-blancs-natures","en:quarks","fr:fromages-blancs","en:fresh-cheeses"]],
+  ["petits-suisses","Alimentation","Petits suisses","food",["en:petits-suisses"]],
   ["desserts-lactes","Alimentation","Crèmes desserts","food",["en:dairy-desserts"]],
   ["lait","Alimentation","Lait","food",["en:semi-skimmed-milks","en:milks"]],
   ["beurre","Alimentation","Beurre","food",["en:butters"]],
   ["fromages-rapes","Alimentation","Fromages râpés","food",["en:grated-cheese"]],
+  ["raclette","Alimentation","Fromages à raclette","food",["en:raclette"]],
   ["huile-olive","Alimentation","Huile d'olive","food",["en:extra-virgin-olive-oils"]],
   ["ketchup","Alimentation","Ketchup","food",["en:ketchup"]],
   ["sauce-tomate","Alimentation","Sauces tomate","food",["en:tomato-sauces"]],

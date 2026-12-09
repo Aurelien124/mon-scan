@@ -53,7 +53,7 @@ const MUST = {
   oeufs:/oeuf|egg/, riz:/\briz\b|rice|basmati|risotto/, chips:/chip/, beurre:/beurre|butter/, brioches:/brioch|gache/,
   "jus-orange":/jus|juice|nectar|orange/, "jus-pomme":/jus|juice|pomme|apple/,
   "fromage-blanc":/fromage blanc|faisselle|fromages? frais|skyr|quark|fromage battu/,
-  "petits-suisses":/suisse|gervais/, raclette:/raclette/,
+  "petits-suisses":/suisse|gervais|fromages? frais|petits? frais/, raclette:/raclette/,
   "huile-olive":/olive/, miel:/miel|honey/, "foie-gras":/foie gras/, coulis:/coulis|passata|tomate/, "concentre-tomate":/concentre/, bolognaise:/bolo/, "herbes-provence":/provence/, poivre:/poivre|pepper/, cannelle:/cannelle|cinnamon/, curry:/curry|cari/, "sauce-tomate":/tomat|bolognaise|arrabbiata|basilic|napolitaine|sugo|passata|provencal/
 };
 // Familles où le Nutri-Score ne s'applique pas : classées sur les additifs, le bio et les résultats de tests.
@@ -70,7 +70,14 @@ const NS_MAX = {miel:"d"};
 // Familles « nature » : produits sucrés, aromatisés ou aux fruits écartés (nom ou ingrédients).
 const PLAIN = {"petits-suisses":{name:/fruit|fraise|framboise|abricot|peche|vanill|chocol|sucr|danonino|aromatis|banane|pomme|poire|biscuit|cookie|rigolo|miel|caramel|joghurt|yaourt|yogourt/,
   ing:/sucre|sirop|arome|fruit|fraise|framboise|amidon|cacao|vanill|edulcor|gelatine|pectine|concentre/}};
-const EXTRA = {"petits-suisses":{labels:["en:organic"], terms:["petits suisses nature","petit suisse nature","petits suisses bio","petits suisses lait entier"]},
+// cats : catégories acceptées pour les produits trouvés par ces recherches (par défaut, celle de la famille).
+const smallUnit = p => { const t = nrm((p.quantity||"")+" "+(p.product_name_fr||p.product_name||""));
+  const a = t.match(/(\d+)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*g\b/), b = t.match(/(\d+(?:[.,]\d+)?)\s*g\s*[x×*]\s*(\d+)/);
+  const u = a ? parseFloat(a[2].replace(",",".")) : b ? parseFloat(b[1].replace(",",".")) : null;
+  return u!=null && u<=100; };
+const EXTRA = {"petits-suisses":{labels:["en:organic"], terms:["petits suisses nature","petit suisse nature","petits suisses bio","petits suisses lait entier",
+    "paturages fromage frais","paturages petits suisses","carrefour bio petits suisses","carrefour bio fromage frais","petits fromages frais bio","fromage frais nature 6x60g"],
+  cats:["en:petits-suisses","en:fresh-cheeses","en:fromages-blancs","fr:fromages-blancs","en:fromages-blancs-natures","en:cheeses","en:fermented-milk-products"]},
   miel:{labels:["en:unpasteurized","fr:non-pasteurise","en:raw","fr:miel-cru","fr:extrait-a-froid"], terms:["miel non pasteurise","miel cru","miel extrait a froid","raw honey"]}};
 const NOTE = {"petits-suisses":"Seulement les petits suisses et petits fromages frais nature : sans sucre, arôme, fruit ni épaississant. Les plus simples (lait, crème, ferments) et le bio passent devant.", miel:"Les miels non pasteurisés (ou crus, extraits à froid) passent en tête, puis le classement suit la note. Un miel a un Nutri-Score D ou E (environ 80 % de sucres) ; ceux affichés en A, B ou C dans Open Food Facts ont des valeurs fausses et sont écartés.", douche:"Selon La Famille Tortue, presque tous les gels douche du commerce contiennent un ingrédient qu'elle évite (bétaïnes, sulfates, parfum) : d'où des notes plafonnées à 49. Elle conseille plutôt un savon saponifié à froid : voir la famille « Savons »."};
 
@@ -209,7 +216,8 @@ async function search(base, tag, food, brand, extra){
       const qs = [...EXTRA[id].labels.map(label=>({label})), ...EXTRA[id].terms.map(terms=>({terms}))];
       for(const q of qs){
         const r = await search(base, used, food, null, q); await sleep(7000);
-        for(const x of (r||[])) if(!known.has(x.code) && (x.categories_tags||[]).includes(used)){ x._extra = 1; known.add(x.code); prods.push(x); add++; }
+        const okCat = EXTRA[id].cats || [used];
+        for(const x of (r||[])) if(!known.has(x.code) && (x.categories_tags||[]).some(c=>okCat.includes(c))){ x._extra = 1; known.add(x.code); prods.push(x); add++; }
         console.log("   + recherche", q.label||q.terms, r?r.length+" produits":"échec");
       }
       console.log("   +", add, "produits ajoutés par les recherches en plus");
@@ -239,6 +247,8 @@ async function search(base, tag, food, brand, extra){
       const txt = nrm(name+" "+(p.generic_name_fr||""));
       if(!food && wrongFamily(id, txt)){ outName++; continue; }
       if(food && MUST[id] && !MUST[id].test(txt)){ outName++; continue; }
+      // Petits suisses : hors de la catégorie Open Food Facts, seulement les petits pots (100 g ou moins l'unité).
+      if(id==="petits-suisses" && !(p.categories_tags||[]).includes("en:petits-suisses") && !smallUnit(p)){ outName++; continue; }
       if(food && PLAIN[id] && (PLAIN[id].name.test(txt) || PLAIN[id].ing.test(nrm(p.ingredients_text_fr || p.ingredients_text || "")))){ outName++; continue; }
       let s, it;
       let k = 0;

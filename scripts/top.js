@@ -68,7 +68,7 @@ const PRIO = {miel:"chauffe"};
 const NS_MAX = {miel:"d"};
 // Recherches en plus pour ces familles : produits rares parmi les plus scannés (étiquettes Open Food Facts, puis texte).
 // Familles « nature » : produits sucrés, aromatisés ou aux fruits écartés (nom ou ingrédients).
-const PLAIN = {"petits-suisses":{name:/fruit|fraise|framboise|abricot|peche|vanill|chocol|sucr|danonino|aromatis|banane|pomme|poire|biscuit|cookie|rigolo|miel|caramel|joghurt|yaourt|yogourt/,
+const PLAIN = {"petits-suisses":{name:/fruit|fraise|framboise|abricot|peche|vanill|chocol|sucr|danonino|aromatis|banane|pomme|poire|biscuit|cookie|rigolo|miel|caramel|joghurt|yaourt|yogourt|skyr|quark|faisselle/,
   ing:/sucre|sirop|arome|fruit|fraise|framboise|amidon|cacao|vanill|edulcor|gelatine|pectine|concentre/}};
 // cats : catégories acceptées pour les produits trouvés par ces recherches (par défaut, celle de la famille).
 const smallUnit = p => { const t = nrm((p.quantity||"")+" "+(p.product_name_fr||p.product_name||""));

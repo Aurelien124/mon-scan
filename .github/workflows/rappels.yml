@@ -25,5 +25,5 @@ jobs:
           git add -A rappels
           git diff --cached --quiet && exit 0
           git commit -m "Rappels : mise à jour automatique du $(date +%F)"
-          git pull --rebase origin main
+          git pull --rebase -X theirs origin main
           git push origin HEAD:main

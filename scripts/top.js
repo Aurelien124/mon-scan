@@ -63,7 +63,10 @@ const nrm = x => String(x||"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"
 const inFrance = p => (p.countries_tags||[]).includes("en:france") && (p.popularity_tags||[]).some(t=>/-fr-scans-/.test(t));
 // Note affichée en tête de la famille dans l'onglet Top 10.
 // Familles où un critère de la fiche passe avant la note : produits avec cet indice favorable (clé k de kb.js) placés en tête.
-const PRIO = {miel:"chauffe"};
+const PRIO = {miel:"chauffe", raclette:"aop"};
+const PRIO_TXT = {miel:"non pasteurisé", raclette:"AOP, IGP ou fermier"};
+// Familles où la teneur en protéines (pour 100 g) est affichée dans la liste.
+const PROT = new Set(["petits-suisses","fromage-blanc","yaourts-nature"]);
 // Meilleur Nutri-Score possible pour la famille : au-dessus, les valeurs saisies dans Open Food Facts sont fausses (un miel, c'est 80 % de sucres : D ou E).
 const NS_MAX = {miel:"d"};
 // Recherches en plus pour ces familles : produits rares parmi les plus scannés (étiquettes Open Food Facts, puis texte).
@@ -78,8 +81,9 @@ const smallUnit = p => { const t = nrm((p.quantity||"")+" "+(p.product_name_fr||
 const EXTRA = {"petits-suisses":{labels:["en:organic"], terms:["petits suisses nature","petit suisse nature","petits suisses bio","petits suisses lait entier",
     "paturages fromage frais","paturages petits suisses","carrefour bio petits suisses","carrefour bio fromage frais","petits fromages frais bio","fromage frais nature 6x60g"],
   cats:["en:petits-suisses","en:fresh-cheeses","en:fromages-blancs","fr:fromages-blancs","en:fromages-blancs-natures","en:cheeses","en:fermented-milk-products"]},
+  raclette:{labels:["en:pgi","en:pdo","en:organic"], terms:["raclette de savoie","raclette lait cru","raclette au lait cru","raclette fermiere","raclette bio"]},
   miel:{labels:["en:unpasteurized","fr:non-pasteurise","en:raw","fr:miel-cru","fr:extrait-a-froid"], terms:["miel non pasteurise","miel cru","miel extrait a froid","raw honey"]}};
-const NOTE = {"petits-suisses":"Seulement les petits suisses et petits fromages frais nature : sans sucre, arôme, fruit ni épaississant. Les plus simples (lait, crème, ferments) et le bio passent devant.", miel:"Les miels non pasteurisés (ou crus, extraits à froid) passent en tête, puis le classement suit la note. Un miel a un Nutri-Score D ou E (environ 80 % de sucres) ; ceux affichés en A, B ou C dans Open Food Facts ont des valeurs fausses et sont écartés.", douche:"Selon La Famille Tortue, presque tous les gels douche du commerce contiennent un ingrédient qu'elle évite (bétaïnes, sulfates, parfum) : d'où des notes plafonnées à 49. Elle conseille plutôt un savon saponifié à froid : voir la famille « Savons »."};
+const NOTE = {raclette:"Les raclettes AOP, IGP (raclette de Savoie) ou fermières passent en tête, puis le classement suit la note. Toutes ont un Nutri-Score D, comme la plupart des fromages : gras et salés, à garder pour l'occasion. Au lait cru : déconseillé aux femmes enceintes et aux jeunes enfants.", "petits-suisses":"Seulement les petits suisses et petits fromages frais nature : sans sucre, arôme, fruit ni épaississant. Les plus simples (lait, crème, ferments) et le bio passent devant.", miel:"Les miels non pasteurisés (ou crus, extraits à froid) passent en tête, puis le classement suit la note. Un miel a un Nutri-Score D ou E (environ 80 % de sucres) ; ceux affichés en A, B ou C dans Open Food Facts ont des valeurs fausses et sont écartés.", douche:"Selon La Famille Tortue, presque tous les gels douche du commerce contiennent un ingrédient qu'elle évite (bétaïnes, sulfates, parfum) : d'où des notes plafonnées à 49. Elle conseille plutôt un savon saponifié à froid : voir la famille « Savons »."};
 
 /* ---------- Familles ---------- */
 // [id, groupe, titre, base (food|beauty|product), étiquettes de catégorie Open Facts]
@@ -259,7 +263,8 @@ async function search(base, tag, food, brand, extra){
         const r = analyse(p, W); s = r.score; k = r.adds.length;
         var fk = famBonus(p, r.adds.map(x=>x.code));
         var fam = PRIO[id] && findFamily(p), pr = fam && familyCheck(p, fam, r.adds.map(x=>x.code)).hits.some(h=>h.t==="good" && h.k===PRIO[id]) ? 1 : 0;
-        it = {fk, ...(pr?{pr}:{}), c:p.code, n:name, b:p.brands||"", i:p.image_front_small_url||"", g:p.nutriscore_grade, nv:Number(p.nova_group)||0,
+        const pt = PROT.has(id) && p.nutriments && p.nutriments.proteins_100g!=null && p.nutriments.proteins_100g!=="" ? Math.round(Number(p.nutriments.proteins_100g)*10)/10 : null;
+        it = {fk, ...(pr?{pr}:{}), ...(pt!=null && !isNaN(pt)?{pt}:{}), c:p.code, n:name, b:p.brands||"", i:p.image_front_small_url||"", g:p.nutriscore_grade, nv:Number(p.nova_group)||0,
               ad:(p.additives_tags||[]).map(x=>x.replace(/^en:/,"")), bio:(p.labels_tags||[]).some(x=>ORGANIC.includes(x))?1:0};
       }else{
         p._src = base;
@@ -277,7 +282,7 @@ async function search(base, tag, food, brand, extra){
     items.forEach(it=>delete it._k);
     idx.fam[id] = {src:base, l:items.map(it=>[it.c, it.n, it.b, it.s, it.i||""])};
     console.log(id.padEnd(16), used.padEnd(34), String(prods.length).padStart(3), "lus,", String(items.length).padStart(3), "notés, meilleur", items[0]?items[0].s:"-", "| vendus en France", nFr, strict?"(filtre appliqué, "+outFr+" écartés)":"(filtre non appliqué)", "| nom hors famille", outName);
-    out.fam.push(Object.assign({id, g, t, src:base, tag:used, n:items.length, p:items.slice(0,15)}, NOTE[id]?{note:NOTE[id]}:{}));
+    out.fam.push(Object.assign({id, g, t, src:base, tag:used, n:items.length, p:items.slice(0,15)}, NOTE[id]?{note:NOTE[id]}:{}, PRIO_TXT[id]?{prio:PRIO_TXT[id]}:{}));
   }
   // Index des marques suivies : tous leurs produits, même hors des familles du Top.
   const followed = [...new Set([...PLUS_COSMETO, ...CFAM.filter(c=>c.t!=="menager").flatMap(c=>c.alts.map(a=>a[0]))].map(slug))];

@@ -124,7 +124,7 @@ const KB = [
  sources:[["Règlement (UE) 1308/2013, annexe VII (dénominations du lait et des produits laitiers)","https://legislation.gov.uk/id/eur/2013/1308/annex/VII"],["CJUE, affaire TofuTown (C-422/16), communiqué 63/2017","https://curia.europa.eu/jcms/upload/docs/application/pdf/2017-06/cp170063en.pdf"],["Que Choisir, glossaire du lait","https://www.quechoisir.org/glossaire-lait-glossaire-n15953"],["Santé publique France, recommandations alimentaires pour les adultes","https://www.santepubliquefrance.fr/sites/default/files/rdd/document/42466_spf00000619.pdf"],["Santé.fr (Anses), E. coli entérohémorragiques","https://www.sante.fr/que-sont-les-escherichia-coli-enterohemorragiques-ehec-et-comment-sen-premunir"],["Réussir Lait, alimentation des vaches et acides gras du lait","https://www.reussir.fr/lait/une-carte-jouer-avec-lalimentation-des-vaches"]]},
 
 {id:"yaourts", g:"Œufs et produits laitiers", title:"Yaourts", sub:"Nature d'abord", verif:1,
- cats:["en:yogurts","en:plain-yogurts","en:fruit-yogurts","en:flavoured-yogurts","en:fermented-milk-products","en:skyrs","en:fromages-blancs"],
+ cats:["en:yogurts","en:plain-yogurts","en:fruit-yogurts","en:flavoured-yogurts","en:petits-suisses","en:skyrs","en:fromages-blancs"],
  kw:/^(yaourts?|yogourts?|skyr|fromage blanc|petits? suisses?)/,
  lead:"Un yaourt, c'est du lait et des ferments. Tout le reste (sucre, arômes, épaississants, colorants) est ajouté. Les versions aromatisées et aux fruits contiennent souvent l'équivalent de deux à trois morceaux de sucre par pot.",
  rank:[["Nature : lait et ferments","Entier ou non selon le goût. Sucrer soi-même si besoin : on en met moins."],["Aux fruits avec liste courte","Fruits, sucre, sans arôme ni colorant."]],
@@ -154,7 +154,7 @@ const KB = [
  last:["Fromages fondus, tranchettes, spécialités fromagères","Sels de fonte (phosphates, citrates), eau, arômes."],
  pieges:["« Spécialité fromagère » ou « préparation » : ce n'est pas un fromage au sens réglementaire.","« Allégé » : plus d'eau, souvent plus d'additifs.","Cancoillotte : souvent des sels de fonte, sauf en bio. Halloumi : aussi gras que la raclette et très salé (2,3 à 3 g de sel pour 100 g). Cottage cheese : peu salé, généralement sans additif (Que Choisir, nov. 2026)."],
  gestes:["Lait cru déconseillé aux femmes enceintes, jeunes enfants et personnes immunodéprimées (hors pâtes pressées cuites comme le comté).","Très salé en général : portion de 30 g."],
- sig:[{t:"good",re:/\baop\b|\baoc\b|fermier/,m:"AOP ou fermier."},{t:"info",re:/lait cru/,m:"Au lait cru : à éviter pour femmes enceintes et jeunes enfants."},{t:"bad",re:/fondu|specialite fromagere|preparation fromagere|tranchettes/,m:"Fromage fondu ou spécialité fromagère."},
+ sig:[{t:"good",k:"aop",re:/\baop\b|\baoc\b|\bigp\b|fermier|raclette de savoie/,m:"AOP, IGP ou fermier."},{t:"info",re:/lait cru/,m:"Au lait cru : à éviter pour femmes enceintes et jeunes enfants."},{t:"bad",re:/fondu|specialite fromagere|preparation fromagere|tranchettes/,m:"Fromage fondu ou spécialité fromagère."},
       {t:"warn",add:["e339","e340","e341","e450","e451","e452"],m:"Sels de fonte (phosphates)."},{t:"info",ing:/fecule|amidon|cellulose/,m:"Anti-agglomérant (fécule ou cellulose)."},{t:"info",ing:/natamycine|e235/,m:"Conservateur de croûte (natamycine) : ne pas manger la croûte."},{t:"warn",nut:["salt_100g",">",2],m:"Très salé (plus de 2 g pour 100 g)."}],
  sources:[["Repères généraux (Anses, recommandations lait cru)","https://www.anses.fr"],["Que Choisir, cancoillotte, cottage cheese, halloumi (nov. 2026)","https://www.quechoisir.org/actualite-cancoillotte-cottage-cheese-halloumi-que-valent-ces-fromages-a-la-mode-n179518/"]]},
 
@@ -457,6 +457,7 @@ const KB = [
 /* ================= JOURNAL DES MISES À JOUR =================
    Ajouter une ligne EN TÊTE à chaque mise à jour : ["AAAA-MM-JJ", "ce qui a changé, en une phrase"]. */
 const JOURNAL = [
+  ["2026-12-09", "Fromages : l'IGP (dont la raclette de Savoie) compte comme l'AOP et le fromage fermier ; ces raclettes passent en tête du Top 10. Les fromages ne sont plus confondus avec les yaourts."],
   ["2026-12-01", "Mise à jour mensuelle : maquereau, lait, beurre, légumineuses et steak haché vérifiés et corrigés (26 fiches vérifiées sur 33, nouvelle fiche comprise) ; nouvelle fiche crèmes dessert et desserts lactés ; compotes, sardines, œufs (PFAS), fromages (cancoillotte, halloumi) et sauces tomate (Alternaria, EFSA) complétés."],
   ["2026-11-27", "Miel : la fiche signale quand la pasteurisation n'est pas indiquée."],
   ["2026-11-27", "Pâtes : test 60 Millions de 36 spaghetti et penne (septembre 2026), résultats par produit et deux pièges (cadmium des pâtes complètes, arsenic des sans gluten)."],

@@ -16,11 +16,16 @@ vm.runInContext(html.slice(a,b), ctx, {filename:"index.html"});
 const analyse = vm.runInContext("analyse", ctx);
 const analyseCosmetic = vm.runInContext("analyseCosmetic", ctx);
 const findFamily = vm.runInContext("findFamily", ctx), familyCheck = vm.runInContext("familyCheck", ctx);
-// Bonus de départage tiré des règles de la fiche famille (kb.js) : bon +1, à surveiller -1, à limiter -2.
+// Critères de qualité de la fiche famille (kb.js), qui passent avant la note générale dans le classement :
+// nb = nombre de défauts graves (« bad » : nitrite, bloc reconstitué…), fk = bon +1, à surveiller -1, défaut grave -3.
+// Un label (bon) ne compense donc jamais un défaut grave : un Label Rouge avec nitrite passe derrière un produit sans nitrite.
 function famBonus(p, adds){
-  const fam = findFamily(p); if(!fam) return 0;
-  return familyCheck(p, fam, adds).hits.reduce((t,h)=>t+(h.t==="good"?1:h.t==="warn"?-1:h.t==="bad"?-2:0),0);
+  const fam = findFamily(p); if(!fam) return {fk:0, nb:0};
+  const hits = familyCheck(p, fam, adds).hits;
+  return {fk: hits.reduce((t,h)=>t+(h.t==="good"?1:h.t==="warn"?-1:h.t==="bad"?-3:0),0), nb: hits.filter(h=>h.t==="bad").length};
 }
+// Produits à écarter d'une famille (substituts, produits apéritifs à base de…).
+const EXCL = {"foie-gras":/faux|vegetal|vegan|toast|tartine|aperitif|chips|cracker|biscuit|macaron|sauce|ravioli|burger/};
 const W = [60,30,0,10];
 const CFAM = vm.runInContext("CFAM", ctx), findCFam = vm.runInContext("findCFam", ctx);
 const BRAND_CACHE = {};
@@ -253,6 +258,9 @@ async function search(base, tag, food, brand, extra){
       const txt = nrm(name+" "+(p.generic_name_fr||""));
       if(!food && wrongFamily(id, txt)){ outName++; continue; }
       if(food && MUST[id] && !MUST[id].test(txt)){ outName++; continue; }
+      if(food && EXCL[id] && EXCL[id].test(txt)){ outName++; continue; }
+      // Liste d'ingrédients obligatoire : sans elle, les critères de la fiche (additifs, nitrites, sucre…) ne peuvent pas être vérifiés.
+      if(food && !NO_NS.has(id) && !String(p.ingredients_text_fr || p.ingredients_text || "").trim()){ outName++; continue; }
       // Petits suisses : hors de la catégorie Open Food Facts, seulement les petits pots (100 g ou moins l'unité).
       if(id==="petits-suisses" && !(p.categories_tags||[]).includes("en:petits-suisses") && !smallUnit(p)){ outName++; continue; }
       if(food && PLAIN[id] && (PLAIN[id].name.test(txt) || PLAIN[id].ing.test(nrm(p.ingredients_text_fr || p.ingredients_text || "")))){ outName++; continue; }
@@ -263,10 +271,10 @@ async function search(base, tag, food, brand, extra){
         if(NS_MAX[id] && String(p.nutriscore_grade||"") < NS_MAX[id]){ console.log("   Nutri-Score incohérent écarté :", p.code, p.product_name, p.nutriscore_grade); continue; }
         if(!NO_NS.has(id) && !/^[a-e]$/.test(String(p.nutriscore_grade||""))) continue; // note complète seulement (sauf épices, sans Nutri-Score)
         const r = analyse(p, W); s = r.score; k = r.adds.length;
-        var fk = famBonus(p, r.adds.map(x=>x.code));
+        var {fk, nb} = famBonus(p, r.adds.map(x=>x.code));
         var fam = PRIO[id] && findFamily(p), pr = fam && familyCheck(p, fam, r.adds.map(x=>x.code)).hits.some(h=>h.t==="good" && h.k===PRIO[id]) ? 1 : 0;
         const pt = PROT.has(id) && p.nutriments && p.nutriments.proteins_100g!=null && p.nutriments.proteins_100g!=="" ? Math.round(Number(p.nutriments.proteins_100g)*10)/10 : null;
-        it = {fk, ...(pr?{pr}:{}), ...(pt!=null && !isNaN(pt)?{pt}:{}), c:p.code, n:name, b:p.brands||"", i:p.image_front_small_url||"", g:p.nutriscore_grade, nv:Number(p.nova_group)||0,
+        it = {fk, ...(nb?{nb}:{}), ...(pr?{pr}:{}), ...(pt!=null && !isNaN(pt)?{pt}:{}), c:p.code, n:name, b:p.brands||"", i:p.image_front_small_url||"", g:p.nutriscore_grade, nv:Number(p.nova_group)||0,
               ad:(p.additives_tags||[]).map(x=>x.replace(/^en:/,"")), bio:(p.labels_tags||[]).some(x=>ORGANIC.includes(x))?1:0};
       }else{
         p._src = base;
@@ -280,7 +288,7 @@ async function search(base, tag, food, brand, extra){
       if(s==null) continue;
       seen.add(p.code); it.s = s; it._k = k; items.push(it);
     }
-    items.sort((x,y)=>(y.pr||0)-(x.pr||0) || y.s-x.s || (y.fk||0)-(x.fk||0) || x._k-y._k);
+    items.sort((x,y)=>(y.pr||0)-(x.pr||0) || (x.nb||0)-(y.nb||0) || (y.fk||0)-(x.fk||0) || y.s-x.s || x._k-y._k);
     items.forEach(it=>delete it._k);
     idx.fam[id] = {src:base, l:items.map(it=>[it.c, it.n, it.b, it.s, it.i||""])};
     console.log(id.padEnd(16), used.padEnd(34), String(prods.length).padStart(3), "lus,", String(items.length).padStart(3), "notés, meilleur", items[0]?items[0].s:"-", "| vendus en France", nFr, strict?"(filtre appliqué, "+outFr+" écartés)":"(filtre non appliqué)", "| nom hors famille", outName);

@@ -663,8 +663,8 @@ function topScore(it, src){
 // À note égale, le produit avec le moins de points signalés passe devant.
 // Puis les critères de la fiche famille (fk), puis le moins de points signalés. pr : critère prioritaire (miels non pasteurisés) en tête.
 function topItems(f){
-  const l = f.p.map(it=>Object.assign({it}, topScore(it,f.src))).filter(o=>o.s!=null).sort((a,b)=>(b.it.pr||0)-(a.it.pr||0) || b.s-a.s || (b.it.fk||0)-(a.it.fk||0) || a.k-b.k);
-  l.forEach((o,i)=>{ o.rank = i && o.s===l[i-1].s && (o.it.pr||0)===(l[i-1].it.pr||0) && (o.it.fk||0)===(l[i-1].it.fk||0) ? l[i-1].rank : i+1; });
+  const l = f.p.map(it=>Object.assign({it}, topScore(it,f.src))).filter(o=>o.s!=null).sort((a,b)=>(b.it.pr||0)-(a.it.pr||0) || (a.it.nb||0)-(b.it.nb||0) || (b.it.fk||0)-(a.it.fk||0) || b.s-a.s || a.k-b.k);
+  l.forEach((o,i)=>{ o.rank = i && o.s===l[i-1].s && (o.it.pr||0)===(l[i-1].it.pr||0) && (o.it.nb||0)===(l[i-1].it.nb||0) && (o.it.fk||0)===(l[i-1].it.fk||0) ? l[i-1].rank : i+1; });
   return l;
 }
 function thumb(img){
@@ -903,7 +903,7 @@ async function renderTop(){
   const fams = top.fam.filter(f=> f.p.length && (q ? norm(f.t).includes(q) : f.g===topGroup));
   box.innerHTML = fams.length ? fams.map(f=>`<details class="sec" data-f="${esc(f.id)}"><summary>${esc(f.t)}${q?` <span class="muted small">· ${esc(f.g)}</span>`:""}</summary><div class="topbody"></div></details>`).join("")
     : '<p class="small muted">Aucune famille ne correspond.</p>';
-  $("#topinfo").textContent = "Classement calculé avec la note de l'appli et vos réglages, parmi les produits les plus scannés en France (fiches complètes seulement). À note égale, les critères de la fiche famille départagent ; « = » signale un ex æquo. La note ne mesure ni le goût ni les contaminants révélés par les tests d'associations. Mis à jour le "+new Date(top.date).toLocaleDateString("fr-FR")+".";
+  $("#topinfo").textContent = "Classement parmi les produits les plus scannés en France (fiches complètes seulement). D'abord les critères de qualité de la fiche famille : un défaut grave (nitrite, bloc reconstitué…) fait passer derrière, et un label ne le compense pas ; viennent ensuite les labels et bons points, puis la note de l'appli selon vos réglages. « = » signale un ex æquo. La note ne mesure ni le goût ni les contaminants révélés par les tests d'associations. Mis à jour le "+new Date(top.date).toLocaleDateString("fr-FR")+".";
 }
 $("#toplist").addEventListener("toggle", e=>{
   const d = e.target; if(!d.matches || !d.matches("details[data-f]") || !d.open) return;

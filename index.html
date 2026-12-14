@@ -467,11 +467,37 @@ function testsDelta(tests){
   const ds = (tests||[]).filter(t=>t.d!=null).map(t=>t.d);
   return ds.length ? Math.round(ds.reduce((s,x)=>s+x,0)/ds.length) : 0;
 }
+/* Nutri-Score des boissons (algorithme 2023, Comité scientifique du Nutri-Score, rapport « Update of the Nutri-Score
+   algorithm for beverages », 2023 : lait, boissons lactées et boissons végétales relèvent désormais de l'algorithme boissons).
+   Certaines fiches Open Food Facts gardent un Nutri-Score calculé comme un aliment solide (B pour un lait chocolaté sucré) :
+   pour ces boissons, l'appli recalcule la classe à partir des valeurs nutritionnelles. */
+const BEV_CAT = /milk-drink|dairy-drink|flavou?red-milk|chocolate-milk|milkshake|milk-based-(drink|beverage)|plant-based-(drink|beverage|milk)|(soy|oat|almond|rice|coconut)-(milk|drink|beverage)|^en:milks$|semi-skimmed-milks|whole-milks|skimmed-milks|boissons?-lactee|laits?-aromatise/;
+const BEV_NAME = /boissons? lactee|lait (aromatise|chocolate|au chocolat|a la fraise|a la vanille|fraise|vanille|banane)|milk ?shake|candy.?up|chocolat (a boire|au lait frais)|boissons? (au |a l'|a la )?(soja|avoine|amande|riz|coco|noisette)|boissons? vegetale/;
+const NOT_BEV = /fromage|yaourt|yogourt|dessert|\bcreme\b|beurre|poudre|en poudre|chocolat noir|tablette|biscuit/;
+function bevGrade(p){
+  const tags = (p.categories_tags||[]).join(" "), name = norm([p.product_name_fr,p.product_name,p.generic_name_fr,p.generic_name].filter(Boolean).join(" "));
+  if(!(BEV_CAT.test(tags) || BEV_NAME.test(name)) || NOT_BEV.test(name)) return null;
+  const n = p.nutriments||{}, v = k => { const x = n[k]; return x===""||x==null ? null : Number(x); };
+  const kj = v("energy-kj_100g") ?? (v("energy-kcal_100g")!=null ? v("energy-kcal_100g")*4.184 : v("energy_100g"));
+  const su = v("sugars_100g"), sf = v("saturated-fat_100g"), sa = v("salt_100g"), pr = v("proteins_100g");
+  if([kj,su,sf,sa,pr].some(x=>x==null || isNaN(x))) return null;
+  const fi = v("fiber_100g")||0, fv = v("fruits-vegetables-legumes-estimate-from-ingredients_100g") ?? v("fruits-vegetables-nuts-estimate-from-ingredients_100g") ?? 0;
+  const step = (x, lims) => { let k = 0; for(const l of lims) if(x > l) k++; return k; };
+  const sweet = (p.additives_tags||[]).some(t=>SWEET.has(normAdd(t))) || /edulcorant|sucralose|aspartame|acesulfame|stevi/.test(norm(p.ingredients_text_fr||p.ingredients_text||""));
+  const A = step(kj,[30,90,150,210,240,270,300,330,360,390]) + step(su,[0.5,2,3.5,5,6,7,8,9,10,11]) + step(sf,[1,2,3,4,5,6,7,8,9,10])
+          + step(sa,[0.2,0.4,0.6,0.8,1,1.2,1.4,1.6,1.8,2,2.2,2.4,2.6,2.8,3,3.2,3.4,3.6,3.8,4]) + (sweet?4:0);
+  const C = step(pr,[1.2,1.5,1.8,2.1,2.4,2.7,3.0]) + step(fi,[3,4.1,5.2,6.3,7.4]) + [0,2,4,6][step(fv,[40,60,80])];
+  const sc = A - C;
+  return sc<=2 ? "b" : sc<=6 ? "c" : sc<=9 ? "d" : "e";
+}
 function analyse(p, w){
   const adds = [...new Set((p.additives_tags||[]).map(normAdd).filter(Boolean))].map(c=>{
     const k = ADD[c]; return {code:c, level:k?k[0]:1, name:k?k[1]:"Non classé dans ma grille", known:!!k};
   }).sort((a,b)=>b.level-a.level);
-  const g = String(p.nutriscore_grade||"").toLowerCase();
+  let g = String(p.nutriscore_grade||"").toLowerCase();
+  // Boisson (lait, boisson lactée, boisson végétale) : classe recalculée avec l'algorithme boissons si elle diffère.
+  let nsBev = null;
+  if(p.nutriments){ const b = bevGrade(p); if(b && b!==g){ nsBev = {from:g||null, to:b}; g = b; } }
   const N = g in N_PTS ? N_PTS[g] : null;
   let A = 100;
   if(adds.length){
@@ -496,7 +522,7 @@ function analyse(p, w){
     score = Math.max(0, Math.min(100, score + testsDelta(tests)));
     for(const t of tests) if(t.cap!=null && score>t.cap) score = t.cap;
   }
-  return {score, parts, adds, organic, nova:T!=null?nova:null, grade:g in N_PTS?g:null, missing, capped, tests, testDelta: score!=null&&before!=null ? score-before : 0,
+  return {score, nsBev, parts, adds, organic, nova:T!=null?nova:null, grade:g in N_PTS?g:null, missing, capped, tests, testDelta: score!=null&&before!=null ? score-before : 0,
           palm:(p.ingredients_analysis_tags||[]).includes("en:palm-oil")};
 }
 function verdict(s){
@@ -537,6 +563,7 @@ function renderProduct(p, isSample){
   const gColor = {a:"var(--good)",b:"var(--ok)",c:"var(--warn)",d:"var(--warn)",e:"var(--bad)",f:"var(--bad)"};
   const nColor = {1:"var(--good)",2:"var(--ok)",3:"var(--warn)",4:"var(--bad)"};
   const alerts = [];
+  if(a.nsBev) alerts.push([`Nutri-Score recalculé pour une boisson : ${a.nsBev.to.toUpperCase()}${a.nsBev.from?` au lieu de ${a.nsBev.from.toUpperCase()} sur la fiche Open Food Facts, calculé comme un aliment solide`:""} (algorithme boissons 2023 : lait et boissons lactées comptent comme des boissons)`,""]);
   if(settings.palm && a.palm) alerts.push(["Contient de l'huile de palme",""]);
   if(settings.sweet && a.adds.some(x=>SWEET.has(x.code))) alerts.push(["Contient des édulcorants",""]);
   if(settings.nitrite && a.adds.some(x=>NITR.has(x.code))) alerts.push(["Contient des nitrites ou nitrates ajoutés","red"]);

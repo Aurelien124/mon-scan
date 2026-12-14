@@ -285,7 +285,7 @@ async function search(base, tag, food, brand, extra){
         var {fk, nb} = famBonus(p, r.adds.map(x=>x.code));
         var fam = PRIO[id] && findFamily(p), pr = fam && familyCheck(p, fam, r.adds.map(x=>x.code)).hits.some(h=>h.t==="good" && h.k===PRIO[id]) ? 1 : 0;
         const pt = PROT.has(id) && p.nutriments && p.nutriments.proteins_100g!=null && p.nutriments.proteins_100g!=="" ? Math.round(Number(p.nutriments.proteins_100g)*10)/10 : null;
-        it = {fk, ...(nb?{nb}:{}), ...(pr?{pr}:{}), ...(pt!=null && !isNaN(pt)?{pt}:{}), c:p.code, n:name, b:p.brands||"", i:p.image_front_small_url||"", g:p.nutriscore_grade, nv:Number(p.nova_group)||0,
+        it = {fk, ...(nb?{nb}:{}), ...(pr?{pr}:{}), ...(pt!=null && !isNaN(pt)?{pt}:{}), c:p.code, n:name, b:p.brands||"", i:p.image_front_small_url||"", g:r.grade||p.nutriscore_grade, nv:Number(p.nova_group)||0,
               ad:(p.additives_tags||[]).map(x=>x.replace(/^en:/,"")), bio:(p.labels_tags||[]).some(x=>ORGANIC.includes(x))?1:0};
       }else{
         p._src = base;

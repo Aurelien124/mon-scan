@@ -25,7 +25,18 @@ function famBonus(p, adds){
   return {fk: hits.reduce((t,h)=>t+(h.t==="good"?1:h.t==="warn"?-1:h.t==="bad"?-3:0),0), nb: hits.filter(h=>h.t==="bad").length};
 }
 // Produits à écarter d'une famille (substituts, produits apéritifs à base de…).
-const EXCL = {"saumon-fume":/rillette|tartinable|mousse|terrine|blini|wrap|sandwich|salade|tartare|sauce|quiche|pate a tartiner/, "foie-gras":/faux|vegetal|vegan|toast|tartine|aperitif|chips|cracker|biscuit|macaron|sauce|ravioli|burger/};
+const STOPW = new Set("de du des la le les l d au aux a et en avec sans pour sur par x g gr kg mg ml cl l mat gras matiere grasse tranche tranches tr pot pots pack lot format barquette sachet boite bocal piece pieces portion portions env environ".split(" "));
+// Les pourcentages (cacao, matière grasse) distinguent des produits : « 74% » devient le mot « 74pc ».
+const words = n => new Set(nrm(n).replace(/(\d+(?:[.,]\d+)?)\s*%/g," $1pc ").replace(/[^a-z0-9]+/g," ").split(" ").filter(w=>w && !STOPW.has(w) && (!/\d/.test(w) || /pc$/.test(w))));
+const brandSet = b => new Set(String(b||"").split(",").map(x=>nrm(x).replace(/[^a-z0-9]+/g,"")).filter(Boolean));
+function sameProduct(a, b){
+  const ba = brandSet(a.b), bb = brandSet(b.b);
+  if(![...ba].some(x=>bb.has(x)) || (a.bio||0)!==(b.bio||0)) return false;
+  const wa = words(a.n), wb = words(b.n); if(!wa.size || !wb.size) return false;
+  const inter = [...wa].filter(w=>wb.has(w)).length;
+  return inter / (wa.size + wb.size - inter) >= 0.7;
+}
+const EXCL = {"desserts-lactes":/skyr|yaourt|yogourt|yoghourt|fromage blanc|petits? suisses?|kefir|lait fermente|danone le nature/, "saumon-fume":/rillette|tartinable|mousse|terrine|blini|wrap|sandwich|salade|tartare|sauce|quiche|pate a tartiner/, "foie-gras":/faux|vegetal|vegan|toast|tartine|aperitif|chips|cracker|biscuit|macaron|sauce|ravioli|burger/};
 const W = [60,30,0,10];
 const CFAM = vm.runInContext("CFAM", ctx), findCFam = vm.runInContext("findCFam", ctx);
 const BRAND_CACHE = {};
@@ -290,9 +301,13 @@ async function search(base, tag, food, brand, extra){
     }
     items.sort((x,y)=>(y.pr||0)-(x.pr||0) || (x.nb||0)-(y.nb||0) || (y.fk||0)-(x.fk||0) || y.s-x.s || x._k-y._k);
     items.forEach(it=>delete it._k);
+    // Top : une seule ligne par produit. Même marque et nom presque identique (format, nombre de tranches,
+    // majuscules, ordre des mots ou des marques) = variante du même produit : on garde la mieux classée.
+    const top = [];
+    for(const it of items){ if(top.length >= 15) break; if(!top.some(o=>sameProduct(o, it))) top.push(it); }
     idx.fam[id] = {src:base, l:items.map(it=>[it.c, it.n, it.b, it.s, it.i||""])};
     console.log(id.padEnd(16), used.padEnd(34), String(prods.length).padStart(3), "lus,", String(items.length).padStart(3), "notés, meilleur", items[0]?items[0].s:"-", "| vendus en France", nFr, strict?"(filtre appliqué, "+outFr+" écartés)":"(filtre non appliqué)", "| nom hors famille", outName);
-    out.fam.push(Object.assign({id, g, t, src:base, tag:used, n:items.length, p:items.slice(0,15)}, NOTE[id]?{note:NOTE[id]}:{}, PRIO_TXT[id]?{prio:PRIO_TXT[id]}:{}));
+    out.fam.push(Object.assign({id, g, t, src:base, tag:used, n:items.length, p:top}, NOTE[id]?{note:NOTE[id]}:{}, PRIO_TXT[id]?{prio:PRIO_TXT[id]}:{}));
   }
   // Index des marques suivies : tous leurs produits, même hors des familles du Top.
   const followed = [...new Set([...PLUS_COSMETO, ...CFAM.filter(c=>c.t!=="menager").flatMap(c=>c.alts.map(a=>a[0]))].map(slug))];

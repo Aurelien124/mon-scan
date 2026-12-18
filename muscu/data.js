@@ -74,6 +74,9 @@ SEED_EXERCISES.push(
   ['Single leg drop','Pliométrie','plio',['single leg drop','drop unipodal']],
   ['Run 10"/20"','Cardio','temps',['run 10 20','intermittent 10 20']],
   ['Shoot sous fatigue','Cardio','temps',['shoot','tir sous fatigue']],
+  ['Supported chest row','Dos','charge',['supported chest row halteres','rowing poitrine en appui','chest supported row','rowing incline']],
+  ['High pull','Dos','charge',['tirage haut','high pull barre','high pull keiser']],
+  ['Tractions australiennes','Dos','pdc',['tractions australiennes trx','trx row','australian row','tractions australiennes trx prise neutre']],
 );
 
 // Programme actuel de AS (converti depuis son PDF « Bonne rentrée »), chargé au premier lancement.
@@ -113,3 +116,44 @@ const PRESET_PROGRAM = {
     ]},
   ],
 };
+
+// Programmes ajoutés plus tard : chacun est ajouté une seule fois (id), sans toucher aux autres.
+const WARMUP_HAUT = `3 tours :
+• 1' SkiErg — tour 1 cool, tour 2 souffle qui augmente (discussion possible), tour 3 hace calor. Si le genou n'aime pas la flexion, garde les jambes quasi tendues
+• 15 rotations externes d'humérus — overhead ou bras le long du corps, uni ou bilatéral (haltères, élastique, poulie, keiser)
+• 15 band pull-apart — élastique bras tendus à hauteur d'épaules, écarte en serrant les omoplates
+• 10 pompes scapulaires (ou 10 wall slides) — bras tendus, rapproche puis écarte les omoplates
+Puis 2 séries d'approche légères sur le 1er exercice (≈ 40 % et 60 %).`;
+const EXTRA_PRESETS = [{
+  id: 'haut-du-corps-dec-2026', activate: true,
+  name: 'Haut du corps — hypertrophie',
+  notes: 'Période blessure genou : haut du corps uniquement, les jambes se travaillent chez le kiné. 3 séances par semaine, dans l\'ordre A → B → C, jours libres (au moins 1 jour entre deux séances si possible).\nObjectif hypertrophie : 70 % = ≈ 70 % de ton 1RM (l\'appli calcule la charge si elle connaît ton 1RM estimé). RPE 8 = il te reste environ 2 reps en réserve.\nProgression : quand toutes les séries sont validées proprement, +2,5 kg la séance suivante (l\'appli te le propose).\nGenou : aucun exercice avec appui sur le genou ; reste assis ou debout bien stable.',
+  sessions: [
+    { name: 'Séance A — Pecs / dos horizontal', note: WARMUP_HAUT, items: [
+      ['Développé couché', 4, '8', 120, '70%', 'Bench press'],
+      ['Rowing barre', 4, '8', 120, '70%', 'Tirage penché, dos plat', true],
+      ['Dips', 3, '8-12', 90, null, 'Lest si tu dépasses 12 reps'],
+      ['Face pull', 3, '15', 90, null, 'Prévention épaules : lent, pause 1 s', true],
+      ['Bûcheron', 3, '10/côté', 60, 'RPE 8', 'Tempo contrôlé'],
+      ['Élévation latérale iso 90°', 3, '10s', 60, 'RPE 10', 'Overcoming iso'],
+      ['Élévations latérales', 3, '12', 60, null, 'Haltères, exécution normale', true],
+    ]},
+    { name: 'Séance B — Vertical / bras', note: WARMUP_HAUT, items: [
+      ['Landmine press', 4, '8/côté', 120, 'RPE 8', 'LM press'],
+      ['Tractions', 4, '8', 120, 'RPE 8', 'Lest dès que 8 reps sont faciles', true],
+      ['Développé incliné', 4, '10', 120, 'RPE 8', 'Barre'],
+      ['Supported chest row', 4, '10', 120, 'RPE 8', 'Haltères, buste en appui sur banc incliné', true],
+      ['Curl haltères', 4, '10', 120, null, 'Avec rotation (supination). 3 × 10 puis la 4e série à l\'échec'],
+      ['Extension triceps poulie', 4, '10', 120, null, 'Poulie haute ou keiser, prise pronation. 4e série à l\'échec', true],
+    ]},
+    { name: 'Séance C — Incliné / épaules + finisher', note: WARMUP_HAUT, items: [
+      ['Développé incliné haltères', 4, '10', 120, 'RPE 8', 'Incline press'],
+      ['High pull', 4, '10', 120, 'RPE 8', 'Coudes hauts, explosif à la montée, contrôlé à la descente', true],
+      ['Développé épaules haltères', 3, '10', 90, 'RPE 8', 'Assis, dos en appui'],
+      ['Rowing haltère', 3, '10/côté', 90, 'RPE 8', 'Main libre sur le banc, pieds au sol (pas d\'appui sur le genou)', true],
+      ['Pallof press', 3, '10/côté', 60, null, 'Debout, gainage anti-rotation'],
+      ['Tractions australiennes', 3, 'max', 120, null, 'Finisher · TRX prise neutre'],
+      ['Pompes', 3, 'max', 120, null, 'Finisher', true],
+    ]},
+  ],
+}];

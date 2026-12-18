@@ -24,12 +24,16 @@ function load() {
   for (const [name, muscle, type, aliases] of SEED_EXERCISES) { // nouveaux exercices ajoutés à la bibliothèque
     if (!Object.values(d.exercises).some(e => e.name === name)) { const id = uid(); d.exercises[id] = { id, name, muscle, type, aliases, note: '' }; }
   }
-  if (!d.presetDone && typeof PRESET_PROGRAM !== 'undefined' && !d.programs.length) {
-    const byName = n => Object.values(d.exercises).find(e => e.name === n);
-    const P = PRESET_PROGRAM;
+  const byName = n => Object.values(d.exercises).find(e => e.name === n);
+  const addPreset = P => {
     const p = { id: uid(), name: P.name, notes: P.notes, pos: { w: 0, s: 0 }, weeks: [{ id: uid(), name: 'Semaine 1', sessions: P.sessions.map(se => ({ id: uid(), name: se.name, note: se.note || '', items: se.items.map(([n, sets, reps, rest, weight, note, ss]) => ({ id: uid(), exId: byName(n).id, sets, reps, rest, weight, note: note || '', ss: !!ss })) })) }] };
     d.programs.push(p); d.activeProgramId = p.id;
-  }
+  };
+  if (!d.presetDone && typeof PRESET_PROGRAM !== 'undefined' && !d.programs.length) addPreset(PRESET_PROGRAM);
+  d.presetsAdded = d.presetsAdded || [];
+  let added = false;
+  for (const P of (typeof EXTRA_PRESETS !== 'undefined' ? EXTRA_PRESETS : [])) if (!d.presetsAdded.includes(P.id)) { addPreset(P); d.presetsAdded.push(P.id); added = true; }
+  if (added) { d.newPreset = true; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
   d.presetDone = true;
   for (const e of Object.values(d.exercises)) if (!e.lex && typeof LEX !== 'undefined' && LEX[e.name]) e.lex = e.name;
   return d;
@@ -86,7 +90,7 @@ function lastPerf(exId, excludeId) {
   for (const w of doneWorkouts()) {
     if (w.id === excludeId) continue;
     const it = w.items.find(i => i.exId === exId && i.sets.some(s => s.done));
-    if (it) return { date: w.start, sets: it.sets.filter(s => s.done), target: it.targetReps };
+    if (it) return { date: w.start, sets: it.sets.filter(s => s.done), target: it.targetReps, tw: it.targetWeight };
   }
   return null;
 }
@@ -103,6 +107,7 @@ function suggestion(item, prev) {
     return { w: maxW + S.settings.inc, msg: `↑ Tu as validé toutes tes reps la dernière fois : passe à ${fmtKg(maxW + S.settings.inc)} kg` };
   }
   if (top.some(s => (s.r || 0) < range[0])) return { w: maxW || null, msg: `Garde ${maxW ? fmtKg(maxW) + ' kg' : 'la même difficulté'} et vise ${range[0]}${range[1] !== range[0] ? '-' + range[1] : ''} reps sur toutes les séries` };
+  if (maxW && top.every(s => (s.r || 0) >= range[1])) return { w: maxW, msg: `Garde ${fmtKg(maxW)} kg et valide tes ${item.sets.length} séries de ${range[1]} : ensuite tu monteras` };
   if (maxW) return { w: maxW, msg: `Même charge (${fmtKg(maxW)} kg) : ajoute 1 rep par série jusqu'à ${range[1]}` };
   return null;
 }
@@ -194,17 +199,27 @@ function startWorkout(programId, weekId, sessionId) {
   }
   S.active = w; save(); Timer.stop(); location.hash = '#/seance'; updateWakeLock();
 }
+// Charge estimée pour une consigne en % du 1RM (meilleur 1RM estimé des 8 dernières semaines)
+function pctLoad(exId, target) {
+  const m = String(target ?? '').match(/^(\d{2,3})\s*%$/); if (!m) return null;
+  let best = 0; const lim = Date.now() - 56 * 864e5;
+  for (const w of doneWorkouts()) if (w.start > lim) for (const i of w.items) if (i.exId === exId) for (const st of i.sets) if (st.done && !st.warm) best = Math.max(best, e1rm(st.w, st.r));
+  if (!best) return null;
+  const inc = S.settings.inc || 2.5; return Math.round(best * +m[1] / 100 / inc) * inc;
+}
 function makeItem(src, wid) {
   const { exId, sets: nSets, reps, rest, weight, note, ss } = src;
   const item = { id: uid(), exId, targetReps: reps || '', targetWeight: weight ?? null, rest: rest ?? S.settings.rest, note: note || '', ss: !!ss, sets: [] };
   const prev = lastPerf(exId, wid);
   const sug = suggestion({ ...item, sets: new Array(nSets || 3) }, prev);
   const prevWork = prev ? prev.sets.filter(s => !s.warm) : [];
+  const pl = pctLoad(exId, weight);
   for (let i = 0; i < (nSets || 3); i++) {
     let w = null;
     if (sug && sug.w) w = sug.w;
     else if (prevWork.length) w = (prevWork[i] || prevWork[prevWork.length - 1]).w ?? null;
     else if (typeof weight === 'number') w = weight;
+    if (pl && (!prev || prev.tw !== weight)) w = pl; // 1re séance avec une consigne en % : charge calculée sur le 1RM
     item.sets.push({ w, r: null, done: false, warm: false });
   }
   return item;
@@ -441,7 +456,9 @@ function vSession() {
 function exerciseBlock(it, ii) {
   const e = ex(it.exId);
   const prev = lastPerf(it.exId, S.active.id);
-  const sug = suggestion(it, prev);
+  const plNow = pctLoad(it.exId, it.targetWeight);
+  const pctFirst = plNow && (!prev || prev.tw !== it.targetWeight);
+  const sug = pctFirst ? { msg: `1re séance à ${it.targetWeight} : charge calculée sur ton 1RM estimé de ces 8 dernières semaines. Ensuite l'appli te fera progresser à partir de tes séries.` } : suggestion(it, prev);
   const timeMode = isTimed(it);
   const tt = timeTarget(it);
   const showKg = e.type !== 'temps';
@@ -451,7 +468,7 @@ function exerciseBlock(it, ii) {
   const nextSS = S.active.items[ii + 1] && S.active.items[ii + 1].ss;
   return `${it.ss ? `<div class="ss-link">🔗 enchaîné</div>` : ''}<div class="ex ${allDone ? 'done' : ''} ${it.ss || nextSS ? 'ssx' : ''}" id="ex-${ii}">
     <div class="ex-head"><div class="grow"><div class="ex-title" data-a="ex-menu" data-i="${ii}">${esc(e.name)}</div>
-      <div class="ex-meta">${it.sets.length} × ${esc(it.targetReps || '—')}${it.targetWeight != null && it.targetWeight !== '' ? (/rpe/i.test(it.targetWeight) ? ' · ' : ' @ ') + esc(typeof it.targetWeight === 'number' ? fmtKg(it.targetWeight) + ' kg' : it.targetWeight) : ''} · récup ${fmtRest(it.rest)}</div></div>
+      <div class="ex-meta">${it.sets.length} × ${esc(it.targetReps || '—')}${it.targetWeight != null && it.targetWeight !== '' ? (/rpe/i.test(it.targetWeight) ? ' · ' : ' @ ') + esc(typeof it.targetWeight === 'number' ? fmtKg(it.targetWeight) + ' kg' : it.targetWeight) : ''}${pctLoad(it.exId, it.targetWeight) ? ` <span style="color:var(--acc2)">(≈ ${fmtKg(pctLoad(it.exId, it.targetWeight))} kg)</span>` : ''} · récup ${fmtRest(it.rest)}</div></div>
       <button class="icon-btn" data-a="fiche" data-id="${it.exId}" aria-label="Fiche">ⓘ</button><button class="icon-btn" data-a="ex-menu" data-i="${ii}">⋯</button></div>
     ${it.note ? `<div class="ex-note">${esc(it.note)}</div>` : ''}${e.note ? `<div class="ex-note" style="color:var(--mut)">📌 ${esc(e.note)}</div>` : ''}
     ${prev ? `<div class="tiny dim" style="margin-top:3px">Dernière fois (${fmtDateShort(prev.date)}) : ${prev.sets.filter(s => !s.warm).map(s => (s.w ? fmtKg(s.w) + '×' : '') + (s.r ?? '')).join(', ')}</div>` : ''}
@@ -1051,3 +1068,4 @@ document.addEventListener('keydown', e => {
 // ---------- Démarrage ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 route();
+if (S.newPreset) { delete S.newPreset; save(); setTimeout(() => toast('Nouveau programme « ' + (S.programs.find(p => p.id === S.activeProgramId) || {}).name + ' » ajouté et activé', 4000), 400); }

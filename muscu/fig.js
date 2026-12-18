@@ -132,6 +132,9 @@ const Fig = (() => {
   D('Tirage horizontal', P({ root: 'P', at: [45, 78], t: 165, th: 90, sh: 75, ft: 160, ua: 90, fa: 90 }), P({ root: 'P', at: [45, 78], t: 182, th: 90, sh: 75, ft: 160, ua: -50, fa: 75 }), [{ type: 'seat', x: 34, y: 80, w: 20 }, { type: 'cable', from: [104, 76], to: 'W', handle: 1 }, { type: 'line', a: [92, 80], b: [96, 92], w: 3 }]);
   D('Face pull', P(ST, { ua: 92, fa: 92 }), P(ST, { ua: -60, fa: 165 }), [{ type: 'cable', from: [104, 42], to: 'W', handle: 1, post: 1 }]);
 
+  D('Supported chest row', P({ root: 'A', at: [34, FLOOR], t: 132, hd: 120, th: -28, sh: -5, ft: 90, ua: 0, fa: 0 }), P({ root: 'A', at: [34, FLOOR], t: 132, hd: 120, th: -28, sh: -5, ft: 90, ua: -70, fa: 15 }), [{ type: 'pad', a: 'P', b: 'S', off: [3.5, 4] }, { type: 'db', at: 'W', front: 1 }]);
+  D('High pull', P(ST, { t: 172, th: 8, sh: -4, ua: 3, fa: 3 }), P(ST, { at: [56, FLOOR - 3], ft: 125, ua: -100, fa: 105 }), [{ type: 'bar', at: 'W', front: 1 }], { dur: 1.8 });
+  D('Tractions australiennes', P({ root: 'A', at: [100, FLOOR], t: -112, hd: -112, th: 68, sh: 68, ft: 170, ua: 170, fa: 170 }), P({ root: 'A', at: [100, FLOOR], t: -140, hd: -120, th: 45, sh: 45, ft: 170, ua: 30, fa: 170 }), [{ type: 'band', from: [34, -12], to: 'W' }]);
   // Épaules / bras
   D('Développé militaire', P(ST, { ua: -30, fa: 170 }), P(ST, { ua: 178, fa: 178 }), [{ type: 'bar', at: 'W', front: 1 }]);
   D('Développé épaules haltères', P({ root: 'P', at: [55, 66], t: 180, th: 90, sh: 5, ua: -60, fa: 175 }), P({ root: 'P', at: [55, 66], t: 180, th: 90, sh: 5, ua: 175, fa: 178 }), [{ type: 'seat', x: 44, y: 68, w: 18, back: 26, backX: 1, backDx: -2 }, { type: 'db', at: 'W', front: 1 }]);

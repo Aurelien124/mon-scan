@@ -148,12 +148,29 @@ const EXTRA_PRESETS = [{
     ]},
     { name: 'Séance C — Incliné / épaules + finisher', note: WARMUP_HAUT, items: [
       ['Développé incliné haltères', 4, '10', 120, 'RPE 8', 'Incline press'],
-      ['High pull', 4, '10', 120, 'RPE 8', 'Coudes hauts, explosif à la montée, contrôlé à la descente', true],
-      ['Développé épaules haltères', 3, '10', 90, 'RPE 8', 'Assis, dos en appui'],
-      ['Rowing haltère', 3, '10/côté', 90, 'RPE 8', 'Main libre sur le banc, pieds au sol (pas d\'appui sur le genou)', true],
+      ['High pull', 4, '10', 120, 'RPE 8', 'Coudes jusqu\'à hauteur d\'épaules, pas plus haut (sus-épineux). Explosif à la montée, contrôlé à la descente', true],
+      ['Rowing haltère', 3, '10/côté', 90, 'RPE 8', 'Main libre sur le banc, pieds au sol (pas d\'appui sur le genou)'],
+      ['Face pull', 3, '15', 90, null, 'Léger et contrôlé, pause 1 s', true],
       ['Pallof press', 3, '10/côté', 60, null, 'Debout, gainage anti-rotation'],
       ['Tractions australiennes', 3, 'max', 120, null, 'Finisher · TRX prise neutre'],
       ['Pompes', 3, 'max', 120, null, 'Finisher', true],
     ]},
   ],
+}];
+
+// Corrections appliquées une seule fois aux programmes déjà installés
+const PROGRAM_PATCHES = [{
+  id: 'hdc-sans-dev-epaules', program: 'Haut du corps — hypertrophie',
+  // Séance C : plus de développé épaules (sus-épineux fragile) -> Rowing haltère + Face pull ; consigne High pull
+  apply(p, exByName) {
+    for (const w of p.weeks) for (const se of w.sessions) {
+      const i = se.items.findIndex(x => x.exId === exByName('Développé épaules haltères')?.id);
+      if (i >= 0 && se.items[i + 1] && se.items[i + 1].exId === exByName('Rowing haltère')?.id) {
+        const row = se.items[i + 1];
+        se.items[i] = { ...row, ss: false };
+        se.items[i + 1] = { id: row.id + 'f', exId: exByName('Face pull').id, sets: 3, reps: '15', rest: 90, weight: null, note: 'Léger et contrôlé, pause 1 s', ss: true };
+      }
+      for (const it of se.items) if (it.exId === exByName('High pull')?.id) it.note = 'Coudes jusqu\'à hauteur d\'épaules, pas plus haut (sus-épineux). Explosif à la montée, contrôlé à la descente';
+    }
+  },
 }];

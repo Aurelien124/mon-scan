@@ -33,6 +33,11 @@ function load() {
   d.presetsAdded = d.presetsAdded || [];
   let added = false;
   for (const P of (typeof EXTRA_PRESETS !== 'undefined' ? EXTRA_PRESETS : [])) if (!d.presetsAdded.includes(P.id)) { addPreset(P); d.presetsAdded.push(P.id); added = true; }
+  d.patchesDone = d.patchesDone || [];
+  for (const P of (typeof PROGRAM_PATCHES !== 'undefined' ? PROGRAM_PATCHES : [])) if (!d.patchesDone.includes(P.id)) {
+    for (const p of d.programs.filter(x => x.name === P.program)) P.apply(p, byName);
+    d.patchesDone.push(P.id); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  }
   if (added) { d.newPreset = true; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
   d.presetDone = true;
   for (const e of Object.values(d.exercises)) if (!e.lex && typeof LEX !== 'undefined' && LEX[e.name]) e.lex = e.name;

@@ -194,6 +194,8 @@ const INGC = [
    lft:[1,"Origine synthétique, procédé de fabrication polluant.",LFT+"2026/02/24/analyse-compo-la-marque-pomad/"]},
   {id:"colorants", nom:"Colorants (CI)", re:/^ci \d{5}$/, off:null,
    lft:[1,"Colorants souvent inutiles, parfois irritants.",LFT_LISTE]},
+  {id:"zincgluc", nom:"Gluconate de zinc", re:/^zinc gluconate$/, off:null,
+   lft:[1,"Écotoxique potentiel selon elle (relevé dans un déodorant).",LFT+"2026/12/09/analyse-compo-la-marque-pimpant/"]},
   {id:"aloepoudre", nom:"Aloe vera en poudre", re:/aloe barbadensis leaf (juice )?powder|aloe barbadensis leaf powder extract/, off:null,
    lft:[1,"Aloe reconstitué à partir de poudre : moins intéressant que le jus natif.",LFT+"2025/05/19/laloe-vera/"]},
   {id:"bicar", nom:"Bicarbonate de sodium", re:/^sodium bicarbonate$/, off:null,
@@ -221,6 +223,8 @@ const INGC = [
    lft:[-1,"Savon d'huiles saponifiées : l'alternative qu'elle préfère aux sulfates.",LFT+"2019/08/09/le-vrai-savon-de-marseille/"]},
   {id:"ok-aloe", nom:"Aloe vera natif", re:/^aloe barbadensis leaf juice$/, off:null,
    lft:[-1,"Jus d'aloe natif : la forme qu'elle recommande.",LFT+"2025/05/19/laloe-vera/"]},
+  {id:"ok-avoine", nom:"Avoine colloïdale", re:/colloidal oatmeal|avena sativa (\(oat\) )?kernel (flour|meal)/, off:null,
+   lft:[-1,"Avoine colloïdale, apaisante : elle la conseille (par exemple pour la kératose pilaire).",LFT+"2026/12/15/routine-clean-keratose-pilaire/"]},
   {id:"ok-argile", nom:"Argiles", re:/^kaolin$|^illite$|montmorillonite|^bentonite$|moroccan lava clay/, off:null,
    lft:[-1,"Argile pure, appréciée (par exemple à la place du talc).",LFT+"2026/09/22/les-argiles/"]}
 ];
@@ -257,11 +261,11 @@ const CFAM = [
    src:"2020/06/23/le-double-nettoyage/"},
   {id:"visage", t:"cosmetique", title:"Crème et sérum visage", re:/face|visage|facial|serum|day cream|night cream|creme de jour|moisturi|hydratant|anti.?age|contour des yeux/,
    tips:["Les produits « contour des yeux » ont souvent une formule proche d'une crème de jour.","Éviter rétinol, silicones, huiles minérales et parfum de synthèse."],
-   alts:[["Veraēm","Crème hydratante","2021/04/15/routine-peau-normale/",1],["Réjence","Gel-crème hydratant","2021/04/15/routine-peau-normale/",0],["Clémence et Vivien","Sérum désaltérant à l'acide hyaluronique","2021/04/15/routine-peau-mixte/",0],["Les Pépites Beauté","Gel d'aloe vera","2021/04/15/routine-peau-normale/",0],["Altheys","Crème miraculeuse Zematopic","2024/11/05/analyse-compo-produit-visage/",0],["Cebio","Crème de jour hydratante","2024/11/05/analyse-compo-produit-visage/",0]],
+   alts:[["Veraēm","Crème hydratante","2021/04/15/routine-peau-normale/",1],["Réjence","Gel-crème hydratant","2021/04/15/routine-peau-normale/",1],["Clémence et Vivien","Sérum désaltérant à l'acide hyaluronique","2021/04/15/routine-peau-mixte/",1],["Les Pépites Beauté","Gel d'aloe vera","2021/04/15/routine-peau-normale/",0],["Altheys","Crème miraculeuse Zematopic","2024/11/05/analyse-compo-produit-visage/",0],["Cebio","Crème de jour hydratante","2024/11/05/analyse-compo-produit-visage/",0]],
    src:"2020/05/25/mes-routines-visage-clean/"},
   {id:"corps", t:"cosmetique", title:"Soin du corps et baume", re:/body lotion|body milk|lait corps|creme corps|baume|balm|butter|beurre|body cream/,
-   tips:["60 Millions : pour les huiles sèches, le bio n'est pas toujours un repère ; les allergènes parfumants (dont le benzyl salicylate, suspecté perturbateur endocrinien) pénalisent même des huiles labellisées.","Un beurre ou une huile végétale brute suffit souvent : vérifier qu'il n'est ni raffiné ni hydrogéné.","Le karité contient du latex : test au poignet si allergie."],
-   alts:[["Veraēm","Beurre de karité brut bio","2025/07/10/le-beurre-de-karite/",1],["Egyptian Magic","Baume multi-usages","2020/07/16/ma-routine-corps-clean/",0],["Saint Hilaire","Huile de jojoba bio","2020/07/16/ma-routine-corps-clean/",0],["Badger","Beauty balm à la rose","2024/10/30/analyse-compo-produit-corps/",0]],
+   tips:["60 Millions : pour les huiles sèches, le bio n'est pas toujours un repère ; les allergènes parfumants (dont le benzyl salicylate, suspecté perturbateur endocrinien) pénalisent même des huiles labellisées.","Un beurre ou une huile végétale brute suffit souvent : vérifier qu'il n'est ni raffiné ni hydrogéné.","Le karité contient du latex : test au poignet si allergie.","Kératose pilaire (« peau de poule ») : La Famille Tortue conseille une routine douce et quotidienne (hydrater, nourrir, actifs comme l'urée, l'acide lactique ou l'avoine colloïdale) plutôt que des gommages abrasifs. Elle dit ne connaître aucune crème à l'urée qu'elle juge clean."],
+   alts:[["Veraēm","Beurre de karité brut bio","2025/07/10/le-beurre-de-karite/",1],["Réjence","Crème riche SOS sécheresses","2026/12/15/routine-clean-keratose-pilaire/",1],["Egyptian Magic","Baume multi-usages","2020/07/16/ma-routine-corps-clean/",0],["Saint Hilaire","Huile de jojoba bio","2020/07/16/ma-routine-corps-clean/",0],["Badger","Beauty balm à la rose","2024/10/30/analyse-compo-produit-corps/",0]],
    src:"2020/07/16/ma-routine-corps-clean/"},
   {id:"bebe", t:"cosmetique", title:"Bébé et enfant", re:/baby|bebe|enfant|kid|child|change|liniment|lingette|wipe/,
    tips:["Pas de phénoxyéthanol pour le siège des moins de 3 ans (obligation d'étiquetage en France).","Elle déconseille l'eau micellaire et les huiles essentielles chez les bébés."],
@@ -296,6 +300,7 @@ const CFAM = [
 /* ---------- Analyses publiées par La Famille Tortue ---------- */
 // [marque (sans accents, minuscules), verdict de l'article, chemin de l'article]
 const LFT_MARQUES = [
+  ["pimpant","décevante (quelques produits jugés corrects)","2026/12/09/analyse-compo-la-marque-pimpant/"],
   ["everdrop","déconseillée","2026/10/30/analyse-compo-la-marque-everdrop/"],["pomad","déconseillée","2026/02/24/analyse-compo-la-marque-pomad/"],
   ["mother's earth","déconseillée","2026/02/17/analyse-compo-mothers-earth/"],["endro","recommandée avec réserves","2026/01/27/analyse-compo-la-marque-endro/"],
   ["monat","déconseillée","2025/10/22/analyse-compo-la-marque-monat/"],["layli","déconseillée","2025/09/17/analyse-compo-la-marque-layli/"],
@@ -356,12 +361,17 @@ const LFT_PRODUITS = [
   ["sun","tout en 1","non clean","2026/03/06/comparatif-produits-lave-vaisselle/"],
   ["l'arbre vert","tablettes","non clean","2026/03/06/comparatif-produits-lave-vaisselle/"],
   ["rainett","tout en 1","non clean","2026/03/06/comparatif-produits-lave-vaisselle/"],
-  ["comme avant","lave-vaisselle","clean","2026/03/06/comparatif-produits-lave-vaisselle/"]
+  ["comme avant","lave-vaisselle","clean","2026/03/06/comparatif-produits-lave-vaisselle/"],
+  ["pimpant","dentifrice menthe","clean","2026/12/09/analyse-compo-la-marque-pimpant/"],
+  ["pimpant","dentifrice kids fraise","clean","2026/12/09/analyse-compo-la-marque-pimpant/"],
+  ["pimpant","gel lavant 2 en 1 kids","clean","2026/12/09/analyse-compo-la-marque-pimpant/"],
+  ["pimpant","gel douche aloe vera","clean","2026/12/09/analyse-compo-la-marque-pimpant/"]
 ];
 // Marques avec partenariat commercial ou affiliation déclarés par La Famille Tortue
-const LFT_PARTENAIRES = ["comme avant","savon arthur","senza","la fourche","gaelle besse","veraem","lao"];
+const LFT_PARTENAIRES = ["comme avant","savon arthur","senza","la fourche","gaelle besse","veraem","lao","rejence","clemence vivien","clemence et vivien"];
 
 const JOURNAL_C = [
+  ["2027-01-01", "La Famille Tortue : analyse de la marque Pimpant (décevante, 4 produits jugés corrects) et routine kératose pilaire (Réjence ajoutée, avoine colloïdale appréciée, gluconate de zinc « à limiter ») ; Réjence et Clémence & Vivien signalés en affiliation. Veille réglementaire : Omnibus IX toujours en projet, talc sans décision, pas de changement de statut."],
   ["2026-12-04", "Dentifrice sans fluor : la note perd 20 points et ne dépasse plus 69."],
   ["2026-12-04", "Dentifrices : alerte quand la liste d'ingrédients ne contient pas de fluor (ou que le nom indique « sans fluor »), d'après l'UFSBD et le Vidal."],
   ["2026-12-01", "Veille réglementaire : talc (interdiction 2027 devenue incertaine), D5/D6 (sans rinçage au 6 juin 2027), PFAS (PFHxA interdit dans l'UE depuis octobre 2026), salicylate d'hexyle restreint depuis mai 2026, projet Omnibus IX (BHA, butylparaben, benzophénones 1 et 2). Pas de nouvel article de La Famille Tortue depuis le 30 octobre."],
